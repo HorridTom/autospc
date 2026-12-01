@@ -49,6 +49,24 @@
 * **A point outside the limits that is part of a shift takes the colour of
   rule 1** (#160), where it took the colour of rule 2.
 
+* **An excluded point keeps the colour of the rule it breaks, with a grey
+  outline round it** (#160, #312), where it was drawn grey. The outline's
+  legend key is "Excluded from limits calculation", as before.
+
+* **The legend shows each rule's label**, for example "Outside limits" and
+  "Shift" in place of "Rule 1" and "Rule 2", and shows every rule applied to at
+  least one point, whether or not any point breaks it (#160).
+
+* **The caption is written from the rule set** (#160). For a set with a name
+  it names the set, for example "Rules: Provost and Murray"; otherwise it
+  lists each rule, so the default caption reads "Rule 1: 1 point outside the
+  limits" and "Rule 2: 8 in a row on one side of the centre line". It says
+  where the shift length is not the set's own, and which rules were applied
+  to no point, for example "Rule 3 (Trend) not applied: the limits vary".
+
+* A series too short to form a period draws the breaks of any trend or
+  alternating rule in their colours, with a legend (#160).
+
 #### The candidate tables
 
 * The tables kept with `keep_candidate_tables = TRUE` hold the columns the
@@ -62,6 +80,12 @@
 * **`na_ends_run` is renamed `na_ends_pattern`**, in `autospc()` and
   `facet_stages()` (#160). `na_ends_run` still works, with a warning, and will
   be removed in 0.5.0. Where both are given, `na_ends_pattern` is used.
+
+* **`r1_col` and `r2_col` are deprecated in favour of `chart_palette`**, in
+  `autospc()` and `facet_stages()` (#160). They still work, with a warning,
+  and will be removed in 0.5.0: `r1_col` gives rule 1's colour and `r2_col`
+  the shift rule's, whatever its id. Where `chart_palette` names the same
+  rule, its colour is used.
 
 ## New features
 
@@ -83,6 +107,13 @@
   trend rule is not applied to the P, P', U and U' charts, whose limits vary
   within a period, nor to the Xbar and S charts where the subgroup sizes
   differ.
+
+* **`chart_palette`, in `autospc()` and `facet_stages()`, sets the colours of
+  the points** (#160): a character vector named `rule<id>` for each rule's
+  colour and `excluded` for the outline of an excluded point. The colours
+  given take the place of the defaults of the same name. A colour belongs to a
+  rule's id, so under Western Electric's set the shift, rule 4, is drawn in
+  rule 4's colour.
 
 ## Bug fixes
 

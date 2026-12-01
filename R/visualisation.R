@@ -78,18 +78,14 @@ create_spc_plot <- function(plot_data,
     )
   )
 
+  applied <- applied_rule_ids(chart$rules, table = table)
+
   if (visualisation_params$use_caption) {
-    caption <- paste(
-      chart_type,
-      "Shewhart Chart.",
-      "\n*Shewhart chart rules apply",
-      "\nRule 1: Any point outside the control limits",
-      # TEMPORARY until the caption is written from the rule set (#160 stage 7)
-      paste(
-        paste0("\nRule ", chart$rules$shift_id, ":"),
-        word_for_number(chart$shift_rule_threshold),
-        "or more consecutive points all above, or all below, the centre line"
-      )
+    caption <- rules_caption(
+      chart_type = chart_type,
+      rule_set = chart$rules,
+      shift_rule_threshold = chart$shift_rule_threshold,
+      applied = applied
     )
     rule_title <- "Rule triggered*"
   } else {
@@ -101,11 +97,19 @@ create_spc_plot <- function(plot_data,
   spc_plot <- format_spc_plot(
     plot_unformatted,
     long_table = long_table,
-    r1_col = visualisation_params$r1_col,
-    r2_col = visualisation_params$r2_col,
-    rule_set = chart$rules,
+    rule_scale = rule_colour_scale(
+      rule_set = chart$rules,
+      applied = applied,
+      chart_palette = visualisation_params$chart_palette,
+      table = table,
+      title = rule_title
+    ),
+    excluded_colour = chart_colours(
+      visualisation_params$chart_palette,
+      ids = integer(0)
+    )[["excluded"]],
+    highlight_exclusions = visualisation_params$highlight_exclusions,
     point_size = visualisation_params$point_size,
-    rule_title = rule_title,
     line_width_sf = visualisation_params$line_width_sf
   ) +
     ggplot2::ggtitle(visualisation_params$title,
@@ -257,7 +261,10 @@ draw_dispersion_panel <- function(plot_data,
 #' Draw a series with no limits
 #'
 #' What is drawn when the algorithm produced no calculation period, or when the
-#' caller asked for no limits.
+#' caller asked for no limits. Where the series was too short for limits, the
+#' rules that need none, the trend and alternating rules, may still have been
+#' applied; their breaks are drawn in their colours, with a legend. Where the
+#' caller asked for no limits, every point is black.
 #'
 #' @return A ggplot.
 #' @noRd
@@ -279,15 +286,46 @@ create_timeseries_plot <- function(table,
     )
   )
 
+  applied <- if (isTRUE(visualisation_params$show_limits)) {
+    applied_rule_ids(chart$rules, table = table)
+  } else {
+    integer(0)
+  }
+
   time_series_plot <- time_series_plot +
     ggplot2::geom_line(
       colour = "black",
       linewidth = 0.5 * visualisation_params$line_width_sf
-    ) +
-    ggplot2::geom_point(
-      colour = "black",
-      size = visualisation_params$point_size
-    ) +
+    )
+
+  if (length(applied) == 0L) {
+    time_series_plot <- time_series_plot +
+      ggplot2::geom_point(
+        colour = "black",
+        size = visualisation_params$point_size
+      )
+  } else {
+    time_series_plot <- time_series_plot +
+      ggplot2::geom_point(
+        ggplot2::aes(colour = highlight),
+        size = visualisation_params$point_size,
+        # a rule applied but not broken has no points, and ggplot2 draws a
+        # layer's key only for the values in its data unless show.legend is
+        # TRUE for that aesthetic. Named, so the points appear in this legend
+        # only; ggplot2 reads a single TRUE, named or not, as TRUE for every
+        # legend, hence the second element
+        show.legend = c(colour = TRUE, fill = FALSE)
+      ) +
+      rule_colour_scale(
+        rule_set = chart$rules,
+        applied = applied,
+        chart_palette = visualisation_params$chart_palette,
+        table = table,
+        title = "Rule triggered"
+      )
+  }
+
+  time_series_plot <- time_series_plot +
     theme_autospc() +
     ggplot2::ggtitle(visualisation_params$title,
       subtitle = visualisation_params$subtitle
@@ -349,33 +387,28 @@ create_timeseries_plot <- function(table,
 }
 
 
+#' Add the lines, the points and their scales to a chart with limits
+#'
+#' @param plot_unformatted The ggplot, with the plotted data and any prevented
+#'   ranges.
+#' @param long_table The plot data in long form, one row per plotted line and
+#'   point.
+#' @param rule_scale The colour scale of the points, as `rule_colour_scale()`
+#'   gives it.
+#' @param excluded_colour The colour of the outline round an excluded point.
+#' @param highlight_exclusions Whether to draw that outline.
+#' @param point_size,line_width_sf The visualisation parameters of the same
+#'   names.
+#'
+#' @return A ggplot.
+#' @noRd
 format_spc_plot <- function(plot_unformatted,
                             long_table,
-                            r1_col,
-                            r2_col,
-                            rule_set,
+                            rule_scale,
+                            excluded_colour,
+                            highlight_exclusions,
                             point_size,
-                            line_width_sf,
-                            rule_title,
-                            ymin,
-                            ymax) {
-  # TEMPORARY until the palette (#160 stage 7): rule 1 and the shift rule take
-  # r1_col and r2_col, and the other rules a colour each from this list
-  other_ids <- setdiff(rule_set_table(rule_set)$id, c(1L, rule_set$shift_id))
-  other_colours <- rep_len(
-    c("#009E73", "#D55E00", "#CC79A7", "#0072B2", "#F0E442", "#56B4E9"),
-    length(other_ids)
-  )
-  names(other_colours) <- sprintf("Rule %d", other_ids)
-
-  point_colours <- c(
-    "Rule 1" = r1_col,
-    stats::setNames(r2_col, paste("Rule", rule_set$shift_id)),
-    other_colours,
-    "None" = "black",
-    "Excluded from limits calculation" = "grey"
-  )
-
+                            line_width_sf) {
   line_colours <- c(
     "Calculation" = "black",
     "Display" = "grey50"
@@ -460,7 +493,7 @@ format_spc_plot <- function(plot_unformatted,
       } else {
         c("Calculation")
       },
-      guide = ggplot2::guide_legend(order = 2L)
+      guide = ggplot2::guide_legend(order = 3L)
     ) +
     ggplot2::scale_linetype_manual(
       values = line_types,
@@ -469,23 +502,223 @@ format_spc_plot <- function(plot_unformatted,
     ggplot2::scale_linewidth_manual(
       values = line_widths * line_width_sf,
       guide = "none"
-    ) +
+    )
+
+  if (highlight_exclusions) {
+    plot_unformatted <- add_excluded_outlines(
+      plot_unformatted,
+      long_table = long_table,
+      colour = excluded_colour,
+      point_size = point_size
+    )
+  }
+
+  plot_unformatted <- plot_unformatted +
     ggnewscale::new_scale_colour() +
     ggplot2::geom_point(
       data = . %>% dplyr::filter(plotted_line == "series"),
       ggplot2::aes(colour = highlight),
       size = point_size,
-      na.rm = TRUE
+      na.rm = TRUE,
+      # a rule applied but not broken has no points, and ggplot2 draws a
+      # layer's key only for the values in its data unless show.legend is
+      # TRUE for that aesthetic. Named, so the points appear in this legend
+      # only; ggplot2 reads a single TRUE, named or not, as TRUE for every
+      # legend, hence the second element
+      show.legend = c(colour = TRUE, fill = FALSE)
     ) +
-    ggplot2::scale_color_manual(rule_title,
-      values = point_colours,
-      guide = ggplot2::guide_legend(order = 1L)
-    ) +
+    rule_scale +
     theme_autospc()
 
   return(plot_unformatted)
 }
 
+
+#' The ids of the rules applied to at least one point
+#'
+#' A rule is applied to a point when its column holds TRUE or FALSE there, and
+#' not applied where it holds NA: for example where the point has no limits, or
+#' the rule is the trend rule and the chart's limits vary.
+#'
+#' @param rule_set The chart's `autospc_rule_set`.
+#' @param table The table drawn, holding a `rule<id>` column for each rule.
+#'
+#' @return An integer vector of ids, in increasing order.
+#' @noRd
+applied_rule_ids <- function(rule_set,
+                             table) {
+  ids <- rule_set_table(rule_set)$id
+
+  applied <- vapply(
+    paste0("rule", ids),
+    function(column) {
+      return(column %in% names(table) && any(!is.na(table[[column]])))
+    },
+    logical(1L)
+  )
+
+  return(ids[applied])
+}
+
+
+#' The caption of a chart with limits
+#'
+#' The chart type, then the rules: the set's name where it has one, and
+#' otherwise each rule's id and description. A shift length other than the
+#' set's own is said, and each rule applied to no point gets a line saying so.
+#'
+#' @param chart_type The chart type as drawn, for example "C" or "XMR".
+#' @param rule_set The chart's `autospc_rule_set`.
+#' @param shift_rule_threshold The shift length the algorithm used.
+#' @param applied The ids of the rules applied, as `applied_rule_ids()` gives
+#'   them.
+#'
+#' @return A string.
+#' @noRd
+rules_caption <- function(chart_type,
+                          rule_set,
+                          shift_rule_threshold,
+                          applied) {
+  rules <- rule_set_table(rule_set)
+  shift <- rules$id == rule_set$shift_id
+  other_length <- shift_rule_threshold != rule_set$shift_length
+
+  if (is.null(rule_set$label)) {
+    rules$description[shift] <- sprintf(
+      "%d in a row on one side of the centre line%s",
+      shift_rule_threshold,
+      if (other_length) {
+        sprintf(" (rather than the set's %d)", rule_set$shift_length)
+      } else {
+        ""
+      }
+    )
+    rule_lines <- sprintf("Rule %d: %s", rules$id, rules$description)
+  } else {
+    rule_lines <- paste0(
+      "Rules: ",
+      rule_set$label,
+      if (other_length) {
+        sprintf(
+          ", with a shift of %d rather than %d",
+          shift_rule_threshold,
+          rule_set$shift_length
+        )
+      }
+    )
+  }
+
+  not_applied <- rules[!rules$id %in% applied, ]
+  not_applied_lines <- sprintf(
+    "Rule %d (%s) not applied%s",
+    not_applied$id,
+    not_applied$label,
+    ifelse(not_applied$kind == "trend", ": the limits vary", "")
+  )
+
+  return(paste(
+    c(
+      paste(chart_type, "Shewhart Chart."),
+      paste0("*", rule_lines[1L]),
+      rule_lines[-1L],
+      not_applied_lines
+    ),
+    collapse = "\n"
+  ))
+}
+
+
+#' The colour scale of the points
+#'
+#' Every rule of the set has a colour, so the scale's limits hold every rule,
+#' and its legend shows the rules applied to at least one point, broken or
+#' not, under their labels. A point that breaks no rule is black, and is in
+#' the legend as "None" where there is such a point.
+#'
+#' @param rule_set The chart's `autospc_rule_set`.
+#' @param applied The ids of the rules applied, as `applied_rule_ids()` gives
+#'   them.
+#' @param chart_palette The colours the caller gave, or `NULL`.
+#' @param table The table drawn, with `highlight` holding `rule<id>` or
+#'   `"None"` for each point.
+#' @param title The legend's title.
+#'
+#' @return A ggplot2 colour scale.
+#' @noRd
+rule_colour_scale <- function(rule_set,
+                              applied,
+                              chart_palette,
+                              table,
+                              title) {
+  rules <- rule_set_table(rule_set)
+  keys <- paste0("rule", rules$id)
+
+  colours <- chart_colours(chart_palette, ids = rules$id)
+
+  values <- c(colours[keys], None = "black")
+  labels <- c(stats::setNames(rules$label, keys), None = "None")
+
+  breaks <- paste0("rule", applied)
+  if ("None" %in% table$highlight) {
+    breaks <- c(breaks, "None")
+  }
+
+  return(ggplot2::scale_colour_manual(
+    title,
+    values = values,
+    limits = names(values),
+    breaks = breaks,
+    labels = unname(labels[breaks]),
+    guide = ggplot2::guide_legend(order = 1L)
+  ))
+}
+
+
+#' Draw an outline round each point excluded from the limits calculation
+#'
+#' The outline is a disk drawn behind the point, wider than it by 1.6 points
+#' (a stroke of 1), so the point is drawn at the same size as every other and
+#' keeps the colour of the rule it breaks. The disk is drawn only where there
+#' is an excluded point, and has its own legend key.
+#'
+#' @param plot The ggplot, before its points are drawn.
+#' @param long_table The plot data in long form.
+#' @param colour The outline's colour.
+#' @param point_size The size of the points.
+#'
+#' @return The ggplot.
+#' @noRd
+add_excluded_outlines <- function(plot,
+                                  long_table,
+                                  colour,
+                                  point_size) {
+  excluded_points <- long_table %>%
+    dplyr::filter(
+      plotted_line == "series",
+      !is.na(value),
+      excluded %in% TRUE
+    )
+
+  if (nrow(excluded_points) == 0L) {
+    return(plot)
+  }
+
+  return(
+    plot +
+      ggnewscale::new_scale_colour() +
+      ggplot2::geom_point(
+        data = excluded_points,
+        ggplot2::aes(colour = "excluded"),
+        size = point_size + 1.6
+      ) +
+      ggplot2::scale_colour_manual(
+        NULL,
+        values = c(excluded = colour),
+        labels = "Excluded from limits calculation",
+        guide = ggplot2::guide_legend(order = 2L)
+      )
+  )
+}
 
 theme_autospc <- function() {
   thm_aspc <- ggplot2::theme(
@@ -615,28 +848,6 @@ format_x_axis <- function(spc_plot,
   }
 
   return(spc_plot)
-}
-
-word_for_number <- function(n) {
-  stopifnot(
-    length(n) == 1,
-    is.numeric(n),
-    n == as.integer(n),
-    n > 0
-  )
-
-  words <- c(
-    "One", "Two", "Three", "Four", "Five",
-    "Six", "Seven", "Eight", "Nine"
-  )
-
-  if (n >= 1 && n <= 5) {
-    as.character(n)
-  } else if (n >= 6 && n <= 9) {
-    words[n]
-  } else {
-    as.character(n)
-  }
 }
 
 

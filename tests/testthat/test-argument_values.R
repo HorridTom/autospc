@@ -763,36 +763,53 @@ test_that("a string argument takes a single string, and NULL where it may", {
 # the arguments that take a colour
 
 
-test_that("a colour argument takes what R accepts as a colour", {
-  expect_setequal(autospc_colour_arguments(), c("r1_col", "r2_col"))
-
-  for (name in autospc_colour_arguments()) {
-    for (value in list("red", "#ff0000", 2L)) {
-      expect_s3_class(
-        do.call(analyse, stats::setNames(list(value), name)),
-        "data.frame"
-      )
-    }
-
-    expect_error(
-      do.call(analyse, stats::setNames(list("notacolour"), name)),
-      "must be a colour",
-      info = name
-    )
-
-    expect_error(
-      do.call(analyse, stats::setNames(list(c("red", "blue")), name)),
-      "must be a colour",
-      info = name
-    )
+test_that("chart_palette takes colours named by a rule's id or excluded", {
+  for (palette in list(
+    c(rule1 = "red"),
+    c(rule2 = "#ff0000", excluded = "grey40"),
+    c(rule12 = "navy")
+  )) {
+    expect_s3_class(analyse(chart_palette = palette), "data.frame")
   }
 })
 
 
+test_that("chart_palette refuses what is not a named vector of colours", {
+  expect_error(
+    analyse(chart_palette = 3),
+    "must be a named character vector of colours"
+  )
+  expect_error(
+    analyse(chart_palette = "red"),
+    "must be named `rule` followed by a rule's id"
+  )
+  expect_error(
+    analyse(chart_palette = c(rule0 = "red")),
+    "must be named `rule` followed by a rule's id"
+  )
+  expect_error(
+    analyse(chart_palette = c(outside = "red")),
+    "must be named `rule` followed by a rule's id"
+  )
+  expect_error(
+    analyse(chart_palette = c(rule1 = "red", rule1 = "blue")),
+    "names `rule1` more than once"
+  )
+  expect_error(
+    analyse(chart_palette = c(rule1 = "notacolour")),
+    "`chart_palette[\"rule1\"]` must be a colour",
+    fixed = TRUE
+  )
+})
+
+
 test_that("a bad colour is refused whether or not the chart would use it", {
-  # values_data breaks no rule, so neither highlight colour is drawn. The
-  # colour is still checked, because a later series would use it
-  expect_error(analyse(r2_col = "notacolour"), "must be a colour")
+  # values_data has no rule 9, so the colour would never be drawn. It is
+  # still checked, because another rule set would use it
+  expect_error(
+    analyse(chart_palette = c(rule9 = "notacolour")),
+    "must be a colour"
+  )
 })
 
 

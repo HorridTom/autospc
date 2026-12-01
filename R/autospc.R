@@ -126,8 +126,9 @@
 #' the risk of a false negative.
 #' @param max_exclusions The maximum number of extreme points to exclude from
 #' limit calculations. The default, 0, excludes none.
-#' @param highlight_exclusions Boolean signifying whether excluded points are
-#' greyed out.
+#' @param highlight_exclusions Boolean signifying whether points excluded from
+#' the limits calculation are drawn with an outline, in the colour
+#' `chart_palette` gives as `excluded`.
 #' @param mr_screen_max_loops Integer or Inf specifying maximum number of times
 #' to recursively ignore moving ranges above the upper range limit when
 #' estimating a standard deviation from them: the moving ranges of the data for
@@ -205,9 +206,16 @@
 #' is still set from the whole series, and `override_y_lim` is checked against
 #' the points in the range. The floating median is drawn only when the range
 #' reaches the end of the data.
-#' @param r1_col Highlight colour for breaks of rule 1 (points outside the
-#' control limits)
-#' @param r2_col Highlight colour for breaks of rule 2 (shifts)
+#' @param chart_palette The colours of the points, as a character vector
+#' named `rule<id>` for each rule's colour, and `excluded` for the outline of
+#' an excluded point. The colours given take the place of the defaults of the
+#' same name, so one colour can be changed alone. `NULL`, the default, uses
+#' the defaults: `rule1` "orange", `rule2` "steelblue3", `rule3` "#009E73",
+#' `rule4` "#D55E00", `rule5` "#CC79A7", `rule6` "#882255", `rule7` "#000080",
+#' `rule8` "#6A3D9A" and `excluded` "grey55". A rule with a higher id takes a
+#' colour from [grDevices::hcl.colors()]. A colour belongs to a rule's id, so
+#' under Western Electric's set, whose shift rule is rule 4, the shift is drawn
+#' in `rule4`'s colour.
 #' @param floating_median_style A list setting how the floating median is
 #' drawn, with any of the elements `colour`, `linetype` and `linewidth`.
 #' Elements not given take their defaults: `"firebrick3"`, `"longdash"` and
@@ -245,6 +253,11 @@
 #' @param annotation_arrow_curve Numeric curvature of the annotation arrows
 #' @param na_ends_run `r lifecycle::badge("deprecated")` Use `na_ends_pattern`
 #' instead. It will be removed in autospc 0.5.0.
+#' @param r1_col `r lifecycle::badge("deprecated")` Use `chart_palette`
+#' instead, naming the colour `rule1`. It will be removed in autospc 0.5.0.
+#' @param r2_col `r lifecycle::badge("deprecated")` Use `chart_palette`
+#' instead, naming the colour after the shift rule's id, `rule2` unless the
+#' rule set gives another. It will be removed in autospc 0.5.0.
 #'
 #' @return With `plot_chart = TRUE` (the default), an `autospc_plot`: a ggplot
 #' of the chart, or of the pair for `chart_type = "XMR"` or `"XbarS"`, which
@@ -349,8 +362,7 @@ autospc <- function(data,
                     x_pad_end = NULL,
                     extend_limits_to = NULL,
                     display_window = NULL,
-                    r1_col = "orange",
-                    r2_col = "steelblue3",
+                    chart_palette = NULL,
                     floating_median_style = list(
                       colour = "firebrick3",
                       linetype = "longdash",
@@ -368,7 +380,12 @@ autospc <- function(data,
                     lower_annotation_sf = NULL,
                     annotation_arrows = FALSE,
                     annotation_arrow_curve = 0.3,
-                    na_ends_run = deprecated()) {
+                    na_ends_run = deprecated(),
+                    r1_col = deprecated(),
+                    r2_col = deprecated()) {
+  r1_col <- deprecated_colour(r1_col, "r1_col", caller = "autospc")
+  r2_col <- deprecated_colour(r2_col, "r2_col", caller = "autospc")
+
   if (lifecycle::is_present(na_ends_run)) {
     lifecycle::deprecate_warn(
       when = "0.4.0",
@@ -413,6 +430,15 @@ autospc <- function(data,
   arguments <- validate_algorithm_parameters(arguments)
 
   arguments <- resolve_shift_rule_threshold(arguments)
+
+  # Assigned as a single-element list so that a NULL sets the element rather
+  # than deleting it.
+  arguments["chart_palette"] <- list(palette_with_deprecated_colours(
+    arguments$chart_palette,
+    r1_col = r1_col,
+    r2_col = r2_col,
+    shift_id = arguments$rules$shift_id
+  ))
 
   # The validated analysis parameters
   chart_args <- arguments[autospc_chart_parameters()]

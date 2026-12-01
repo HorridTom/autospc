@@ -64,29 +64,19 @@ test_that("a rule 2 highlight does not appear at the end of a period", {
 })
 
 
-test_that("the exclusion mark is added when a plot is drawn", {
-  # highlight_exclusions is a visualisation parameter, so the mark it asks for
-  # is put on the table the plot is drawn from rather than on the analysis. The
-  # wording of the mark is not the subject here, so it is not asserted
+test_that("an excluded point keeps the colour of the rule it breaks", {
+  # highlight_exclusions draws an outline round the point rather than changing
+  # the point's colour, so the table the plot is drawn from holds the first
+  # rule each excluded point breaks, as for any other point
   drawn <- autospc(highlights_data,
     chart_type = "C'",
-    max_exclusions = 3L
-  )$data
-
-  excluded_marks <- unique(drawn$highlight[which(drawn$excluded)])
-
-  expect_length(excluded_marks, 1L)
-
-  expect_false(grepl("^(None|Rule [0-9]+)$", excluded_marks))
-
-  not_drawn <- autospc(highlights_data,
-    chart_type = "C'",
     max_exclusions = 3L,
-    highlight_exclusions = FALSE
+    basic_annotations = TRUE
   )$data
 
-  expect_true(all(grepl(
-    "^(None|Rule [0-9]+)$",
-    not_drawn$highlight[which(not_drawn$excluded)]
-  )))
+  excluded <- which(drawn$excluded)
+
+  expect_gt(length(excluded), 0L)
+
+  expect_true(all(grepl("^(None|rule[0-9]+)$", drawn$highlight[excluded])))
 })

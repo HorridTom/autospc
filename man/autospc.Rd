@@ -47,8 +47,7 @@ autospc(
   x_pad_end = NULL,
   extend_limits_to = NULL,
   display_window = NULL,
-  r1_col = "orange",
-  r2_col = "steelblue3",
+  chart_palette = NULL,
   floating_median_style = list(colour = "firebrick3", linetype = "longdash", linewidth =
     0.75),
   floating_median_labels = c("last", "all", "gaps", "none"),
@@ -63,7 +62,9 @@ autospc(
   lower_annotation_sf = NULL,
   annotation_arrows = FALSE,
   annotation_arrow_curve = 0.3,
-  na_ends_run = deprecated()
+  na_ends_run = deprecated(),
+  r1_col = deprecated(),
+  r2_col = deprecated()
 )
 }
 \arguments{
@@ -211,8 +212,9 @@ the risk of a false negative.}
 \item{max_exclusions}{The maximum number of extreme points to exclude from
 limit calculations. The default, 0, excludes none.}
 
-\item{highlight_exclusions}{Boolean signifying whether excluded points are
-greyed out.}
+\item{highlight_exclusions}{Boolean signifying whether points excluded from
+the limits calculation are drawn with an outline, in the colour
+\code{chart_palette} gives as \code{excluded}.}
 
 \item{mr_screen_max_loops}{Integer or Inf specifying maximum number of times
 to recursively ignore moving ranges above the upper range limit when
@@ -314,10 +316,16 @@ is still set from the whole series, and \code{override_y_lim} is checked against
 the points in the range. The floating median is drawn only when the range
 reaches the end of the data.}
 
-\item{r1_col}{Highlight colour for breaks of rule 1 (points outside the
-control limits)}
-
-\item{r2_col}{Highlight colour for breaks of rule 2 (shifts)}
+\item{chart_palette}{The colours of the points, as a character vector
+named \verb{rule<id>} for each rule's colour, and \code{excluded} for the outline of
+an excluded point. The colours given take the place of the defaults of the
+same name, so one colour can be changed alone. \code{NULL}, the default, uses
+the defaults: \code{rule1} "orange", \code{rule2} "steelblue3", \code{rule3} "#009E73",
+\code{rule4} "#D55E00", \code{rule5} "#CC79A7", \code{rule6} "#882255", \code{rule7} "#000080",
+\code{rule8} "#6A3D9A" and \code{excluded} "grey55". A rule with a higher id takes a
+colour from \code{\link[grDevices:palettes]{grDevices::hcl.colors()}}. A colour belongs to a rule's id, so
+under Western Electric's set, whose shift rule is rule 4, the shift is drawn
+in \code{rule4}'s colour.}
 
 \item{floating_median_style}{A list setting how the floating median is
 drawn, with any of the elements \code{colour}, \code{linetype} and \code{linewidth}.
@@ -369,6 +377,13 @@ connecting centre line labels to the centre line they refer to}
 
 \item{na_ends_run}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{na_ends_pattern}
 instead. It will be removed in autospc 0.5.0.}
+
+\item{r1_col}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{chart_palette}
+instead, naming the colour \code{rule1}. It will be removed in autospc 0.5.0.}
+
+\item{r2_col}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{chart_palette}
+instead, naming the colour after the shift rule's id, \code{rule2} unless the
+rule set gives another. It will be removed in autospc 0.5.0.}
 }
 \value{
 With \code{plot_chart = TRUE} (the default), an \code{autospc_plot}: a ggplot

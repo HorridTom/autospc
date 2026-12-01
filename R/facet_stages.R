@@ -68,6 +68,13 @@ facet_stages <- function(data,
     given$na_ends_run <- NULL
   }
 
+  deprecated_colours <- list(
+    r1_col = deprecated_colour(given$r1_col, "r1_col", caller = "facet_stages"),
+    r2_col = deprecated_colour(given$r2_col, "r2_col", caller = "facet_stages")
+  )
+  given$r1_col <- NULL
+  given$r2_col <- NULL
+
   arguments <- autospc_argument_values(given)
 
   arguments <- validate_argument_values(arguments)
@@ -82,6 +89,15 @@ facet_stages <- function(data,
   arguments <- validate_algorithm_parameters(arguments)
 
   arguments <- resolve_shift_rule_threshold(arguments)
+
+  # Assigned as a single-element list so that a NULL sets the element rather
+  # than deleting it.
+  arguments["chart_palette"] <- list(palette_with_deprecated_colours(
+    arguments$chart_palette,
+    r1_col = deprecated_colours$r1_col,
+    r2_col = deprecated_colours$r2_col,
+    shift_id = arguments$rules$shift_id
+  ))
 
   chart_args <- arguments[autospc_chart_parameters()]
   visualisation_params <- arguments[visualisation_param_names()]

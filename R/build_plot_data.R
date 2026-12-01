@@ -23,10 +23,11 @@ build_plot_data <- function(charts,
 #' Four elements: the `chart`, its `table`, its `axis_extents`, and the
 #' `axis_titles` the chart resolved from its class.
 #'
-#' `table` is `chart$result$table` - the analysis - with the columns only the
-#' drawing uses added to it: the exclusion highlights, and the centre line
-#' labels and their arrows. Which columns it has depends on the visualisation
-#' parameters, which is why it is here rather than on the chart.
+#' `table` is `chart$result$table` - the analysis - with `highlight` changed
+#' to the palette's name for the first rule each point breaks, and with the
+#' columns only the drawing uses added to it: the centre line labels and their
+#' arrows. Which columns it has depends on the visualisation parameters, which
+#' is why it is here rather than on the chart.
 #'
 #' The chart comes back with it so that what is drawn and what it was drawn from
 #' travel together.
@@ -39,14 +40,14 @@ build_plot_data <- function(charts,
 #' @noRd
 plot_data_for_chart <- function(chart,
                                 visualisation_params) {
-  # TEMPORARY until the palette (#160 stage 7): each rule is drawn under the
-  # label "Rule <id>", and a point that breaks no rule under "None"
+  # each point is drawn under the palette's name for the first rule it breaks,
+  # rule<id>, or under "None"
   table <- chart$result$table %>%
     dplyr::mutate(
       highlight = dplyr::if_else(
         is.na(highlight),
         "None",
-        paste("Rule", highlight)
+        paste0("rule", highlight)
       )
     )
 
@@ -388,7 +389,7 @@ requested_y_limits <- function(override_y_lim) {
 
 #' The columns a chart with limits is drawn from
 #'
-#' The exclusion highlights, and the centre line labels and their arrows.
+#' The centre line labels and their arrows.
 #'
 #' @param data The analysed plot data.
 #' @param chart The analysed `autospc_chart`.
@@ -401,15 +402,6 @@ add_plot_columns <- function(table,
                              chart,
                              visualisation_params,
                              axis_extents) {
-  if (visualisation_params$highlight_exclusions) {
-    table <- table %>% dplyr::mutate(
-      highlight = ifelse(excluded & !is.na(excluded),
-        "Excluded from limits calculation",
-        highlight
-      )
-    )
-  }
-
   table <- add_annotation_data(
     table = table,
     chart = chart,

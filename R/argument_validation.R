@@ -792,6 +792,69 @@ match_string <- function(value,
 }
 
 
+#' Check the colours given for the points
+#'
+#' A character vector of colours, each named `rule<id>` for a rule's id, or
+#' `excluded` for the outline of an excluded point, with no name repeated.
+#'
+#' @return `value`, unchanged, or an error naming the argument.
+#' @noRd
+match_chart_palette <- function(value,
+                                name,
+                                call = rlang::caller_env()) {
+  if (is.null(value)) {
+    return(value)
+  }
+
+  if (!is.character(value) || length(value) == 0L) {
+    rlang::abort(
+      sprintf(
+        "`%s` must be a named character vector of colours, not %s.",
+        name,
+        describe_value(value)
+      ),
+      call = call
+    )
+  }
+
+  keys <- names(value)
+
+  if (is.null(keys) || !all(grepl("^(rule[1-9][0-9]*|excluded)$", keys))) {
+    rlang::abort(
+      sprintf(
+        paste(
+          "Each colour in `%s` must be named `rule` followed by a rule's id",
+          "(for example `rule1`), or `excluded`."
+        ),
+        name
+      ),
+      call = call
+    )
+  }
+
+  if (anyDuplicated(keys) > 0L) {
+    rlang::abort(
+      sprintf(
+        "`%s` names %s more than once.",
+        name,
+        paste0("`", unique(keys[duplicated(keys)]), "`", collapse = ", ")
+      ),
+      call = call
+    )
+  }
+
+  for (key in keys) {
+    match_colour(
+      unname(value[[key]]),
+      sprintf("%s[\"%s\"]", name, key),
+      call = call
+    )
+  }
+
+  return(value)
+}
+
+
 #' Check that a value is a colour
 #'
 #' Whatever `grDevices::col2rgb()` accepts: a name R knows, a hexadecimal
@@ -1312,9 +1375,13 @@ validate_argument_values <- function(arguments,
     arguments[[name]] <- match_string(arguments[[name]], name, call = call)
   }
 
-  for (name in autospc_colour_arguments()) {
-    arguments[[name]] <- match_colour(arguments[[name]], name, call = call)
-  }
+  # Assigned as a single-element list so that a NULL sets the element rather
+  # than deleting it.
+  arguments["chart_palette"] <- list(match_chart_palette(
+    arguments$chart_palette,
+    "chart_palette",
+    call = call
+  ))
 
   arguments$floating_median_style <- match_floating_median_style(
     arguments$floating_median_style,

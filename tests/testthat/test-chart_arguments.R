@@ -42,7 +42,10 @@ chart_argument_alternatives <- list(
 test_that("the deprecated arguments are the ones autospc declares as deprecated", {
   # the deprecated arguments are found by their default rather than named, and
   # this is the list that is expected
-  expect_identical(autospc_deprecated_arguments(), "na_ends_run")
+  expect_identical(
+    autospc_deprecated_arguments(),
+    c("na_ends_run", "r1_col", "r2_col")
+  )
 })
 
 
@@ -143,6 +146,11 @@ test_that("every visualisation parameter reaches the plot object", {
       given[[parameter]] <- c(5, 20)
     }
 
+    if (identical(parameter, "chart_palette")) {
+      # a named vector of colours, whose default is NULL
+      given[[parameter]] <- c(rule1 = "red")
+    }
+
     if (identical(parameter, "override_y_lim")) {
       # a numeric parameter that is checked against the series needs a value
       # that passes that check too
@@ -154,8 +162,6 @@ test_that("every visualisation parameter reaches the plot object", {
       # needs a value that passes that check too
       given[[parameter]] <- switch(parameter,
         x_date_format = "%b %Y",
-        r1_col = "red",
-        r2_col = "blue",
         floating_median_labels = "all",
         "given"
       )

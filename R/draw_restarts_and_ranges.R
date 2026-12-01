@@ -180,7 +180,7 @@ add_prevented_ranges <- function(spc_plot,
       name = NULL,
       values = c("Re-establishment prevented" = "grey80"),
       labels = c("Re-establishment prevented" = "Re-establishment\nprevented"),
-      guide = ggplot2::guide_legend(order = 3L)
+      guide = ggplot2::guide_legend(order = 4L)
     )
 
   return(spc_plot)
@@ -220,12 +220,12 @@ add_restart_lines <- function(spc_plot,
     ggplot2::scale_colour_manual(
       name = NULL,
       values = colours,
-      guide = ggplot2::guide_legend(order = 4L)
+      guide = ggplot2::guide_legend(order = 5L)
     ) +
     ggplot2::scale_linetype_manual(
       name = NULL,
       values = linetypes,
-      guide = ggplot2::guide_legend(order = 4L)
+      guide = ggplot2::guide_legend(order = 5L)
     )
 
   return(spc_plot)

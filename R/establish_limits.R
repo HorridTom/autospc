@@ -9,12 +9,14 @@
 #' @noRd
 establish_limits <- function(chart) {
   segments <- segment_rows(chart)
+  trend_applies <- trend_rule_applies(chart, table = chart$data)
 
   analysed <- lapply(seq_along(segments), function(segment) {
     analyse_segment(
       chart = chart,
       rows = segments[[segment]],
-      last_segment = segment == length(segments)
+      last_segment = segment == length(segments),
+      trend_applies = trend_applies
     )
   })
 
@@ -78,6 +80,8 @@ establish_limits <- function(chart) {
 #' @param last_segment Whether the segment ends at the last row of the series.
 #'   Any other segment ends at a restart, so no more points can join its
 #'   final run.
+#' @param trend_applies Whether the trend rule is applied to the chart, as
+#'   `trend_rule_applies()` gives it for the whole series.
 #'
 #' @return A list: `chart`, holding the segment's analysis in `chart$history`
 #'   and `chart$result$table`, with the history's row numbers counted in the
@@ -87,9 +91,13 @@ establish_limits <- function(chart) {
 #' @noRd
 analyse_segment <- function(chart,
                             rows,
-                            last_segment) {
+                            last_segment,
+                            trend_applies) {
   if (!is.null(chart$location_periods)) {
-    return(analyse_segment_over_location_periods(chart, rows = rows))
+    return(analyse_segment_over_location_periods(chart,
+      rows = rows,
+      trend_applies = trend_applies
+    ))
   }
 
   prepared_data <- segment_data(chart, rows = rows)
@@ -116,7 +124,12 @@ analyse_segment <- function(chart,
     counter = counter,
     chart = chart
   )) {
-    chart$result$table <- prepared_data
+    chart$result$table <- add_rule_breaks_without_limits(prepared_data,
+      observed = observed_data,
+      rows = which(observed_rows(chart, data = prepared_data)),
+      chart = chart,
+      trend_applies = trend_applies
+    )
 
     return(list(
       chart = chart,
@@ -439,7 +452,10 @@ analyse_segment <- function(chart,
     } # end of: [3] !baseline_only
 
 
-    limits_table <- add_rule_breaks_by_period(limits_table, chart = chart)
+    limits_table <- add_rule_breaks_by_period(limits_table,
+      chart = chart,
+      trend_applies = trend_applies
+    )
 
     limits_table <- add_period_columns(limits_table)
 
@@ -479,11 +495,13 @@ analyse_segment <- function(chart,
 #'
 #' @param chart The chart being analysed.
 #' @param rows The rows of `chart$data` that make up the segment.
+#' @param trend_applies Whether the trend rule is applied to the chart.
 #'
 #' @return A list, as `analyse_segment()` returns it.
 #' @noRd
 analyse_segment_over_location_periods <- function(chart,
-                                                  rows) {
+                                                  rows,
+                                                  trend_applies) {
   prepared_data <- segment_data(chart, rows = rows)
   stranded_points <- sum(rows %in% gap_restarts(chart)$stranded_points)
 
@@ -502,7 +520,12 @@ analyse_segment_over_location_periods <- function(chart,
   )
 
   if (!"cl" %in% names(limits_table)) {
-    chart$result$table <- prepared_data
+    chart$result$table <- add_rule_breaks_without_limits(prepared_data,
+      observed = observed_data,
+      rows = which(observed_rows(chart, data = prepared_data)),
+      chart = chart,
+      trend_applies = trend_applies
+    )
 
     return(list(
       chart = chart,
@@ -511,7 +534,10 @@ analyse_segment_over_location_periods <- function(chart,
     ))
   }
 
-  limits_table <- add_rule_breaks_by_period(limits_table, chart = chart)
+  limits_table <- add_rule_breaks_by_period(limits_table,
+    chart = chart,
+    trend_applies = trend_applies
+  )
 
   limits_table <- add_period_columns(limits_table)
 

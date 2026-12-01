@@ -489,13 +489,16 @@ points_with_a_value <- function(table) {
 #' @param segments The rows of each segment, as `segment_rows()` gives them.
 #'   The rows the extension added beyond the end of the data are in none, so
 #'   no median is taken over them.
+#' @param shift_column The name of the shift rule's column, which
+#'   `floating_median = "auto"` reads.
 #'
 #' @return `table`, with a `median` column where a floating median is drawn.
 #' @noRd
 floating_median_column <- function(table,
                                    floating_median,
                                    floating_median_n,
-                                   segments) {
+                                   segments,
+                                   shift_column) {
   # the column is always returned, and holds a value only on the rows a
   # median is drawn over
   medians <- rep(NA_real_, nrow(table))
@@ -510,7 +513,8 @@ floating_median_column <- function(table,
         floating_median_n = floating_median_n,
         warn = identical(floating_median, "yes") &&
           segment == length(segments),
-        restarted = length(segments) > 1L
+        restarted = length(segments) > 1L,
+        shift_column = shift_column
       )
     }
   }
@@ -530,6 +534,7 @@ floating_median_column <- function(table,
 #' @param warn Whether to warn when the segment is too short for a median.
 #' @param restarted Whether the series has a restart, which decides how
 #'   the warning describes the segment.
+#' @param shift_column The name of the shift rule's column.
 #'
 #' @return One value per row of `segment_table`: the median on the rows it is
 #'   taken over, and NA elsewhere.
@@ -538,7 +543,8 @@ segment_floating_median <- function(segment_table,
                                     floating_median,
                                     floating_median_n,
                                     warn,
-                                    restarted) {
+                                    restarted,
+                                    shift_column) {
   no_median <- rep(NA_real_, nrow(segment_table))
   points <- points_with_a_value(segment_table)
 
@@ -575,7 +581,7 @@ segment_floating_median <- function(segment_table,
     yes = TRUE,
     # a row with no value is not part of a shift rule break, so its NA counts
     # as no break rather than making the whole test missing
-    auto = any(window$rule2, na.rm = TRUE),
+    auto = any(window[[shift_column]], na.rm = TRUE),
     FALSE
   )
 

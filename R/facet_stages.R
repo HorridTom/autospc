@@ -81,6 +81,8 @@ facet_stages <- function(data,
 
   arguments <- validate_algorithm_parameters(arguments)
 
+  arguments <- resolve_shift_rule_threshold(arguments)
+
   chart_args <- arguments[autospc_chart_parameters()]
   visualisation_params <- arguments[visualisation_param_names()]
 

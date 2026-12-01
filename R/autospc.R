@@ -60,7 +60,12 @@
 #' points needed to form limits. A value given as a decimal is truncated to a
 #' whole number.
 #' @param shift_rule_threshold The minimum number of consecutive points above or
-#' below the centre line constituting a shift (or "rule 2") break.
+#' below the centre line constituting a shift rule break. The algorithm uses it
+#' to find shifts, and the highlighted shifts are the same shifts. `NULL`, the
+#' default, means 8 where `rules` is `NULL`, and otherwise the shift length of
+#' the rule set: 8 for "provost_murray" and "western_electric", 9 for
+#' "nelson". Giving a rule set and a value other than its shift length gives a
+#' warning of class `autospc_shift_rule_mismatch_warning`.
 #' @param baseline_only Boolean - if TRUE, do not re-establish control limits,
 #' instead extend the limits calculated from the first calculation period.
 #' @param establish_every_shift Boolean - whether to bypass the Stable Shift
@@ -132,6 +137,15 @@
 #' @param centre_line_tolerance Minimum difference between a point's vertical
 #' position and the centre line to count as "on the centre line" for the
 #' purposes of shift rule breaks
+#' @param rules The rules for highlighting rule breaks. `NULL`, the default,
+#' highlights rule 1, a point outside the limits, and rule 2, the shift rule.
+#' Otherwise the name of a rule set, "provost_murray", "western_electric" or
+#' "nelson", or a rule set made by [rule_set()]. Every rule set has rule 1 and
+#' the shift rule; the set gives the shift rule's id and length, and its other
+#' rules. The returned table has a logical column `rule<id>` for each rule, and
+#' `highlight` holds the id of the first rule each point breaks. A rule set
+#' also gives the default of `shift_rule_threshold`, so it can change where the
+#' algorithm re-establishes the limits.
 #' @param floating_median Whether to add a floating median line to the chart,
 #' calculated based on the final floating_median_n data points on the chart:
 #' "no" - do not display a floating median,
@@ -276,6 +290,16 @@
 #'   shift_rule_threshold = 7
 #' )
 #'
+#' # highlighting Provost and Murray's five rules
+#' autospc(
+#'   ed_attendances_monthly,
+#'   chart_type = "C'",
+#'   x = month_start,
+#'   y = att_all,
+#'   max_exclusions = 3L,
+#'   rules = "provost_murray"
+#' )
+#'
 #' @export
 autospc <- function(data,
                     x,
@@ -287,7 +311,7 @@ autospc <- function(data,
                     ## Algorithm Parameters
                     period_min = 21L,
                     baseline_length = NULL,
-                    shift_rule_threshold = 8L,
+                    shift_rule_threshold = NULL,
                     baseline_only = FALSE,
                     establish_every_shift = FALSE,
                     no_regrets = TRUE,
@@ -304,6 +328,7 @@ autospc <- function(data,
                     highlight_exclusions = TRUE,
                     mr_screen_max_loops = 1L,
                     centre_line_tolerance = 0,
+                    rules = NULL,
                     floating_median = c("no", "yes", "auto"),
                     floating_median_n = 12L,
                     ## Output Type
@@ -386,6 +411,8 @@ autospc <- function(data,
   )
 
   arguments <- validate_algorithm_parameters(arguments)
+
+  arguments <- resolve_shift_rule_threshold(arguments)
 
   # The validated analysis parameters
   chart_args <- arguments[autospc_chart_parameters()]

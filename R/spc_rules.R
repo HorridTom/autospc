@@ -1,38 +1,42 @@
 #' Add the rule break columns
 #'
-#' `rule1` (the point is outside the limits), `rule2` (the point is in a run of
-#' at least `shift_rule_threshold` points on one side of the centre line),
-#' `highlight` (the rule whose colour the point is drawn in, with rule 2 taking
-#' precedence over rule 1), and the columns `add_shift_columns()` adds, apart
-#' from `shift`, which `rule2` replaces.
+#' One logical column per rule of the chart's rule set, named `rule<id>`:
+#' `rule1` (the point is outside the limits), the shift rule's column (the
+#' point is in a run of at least `shift_rule_threshold` points on one side of
+#' the centre line, as the algorithm finds it), and a column for each of the
+#' set's other rules. `highlight` holds the id of the first rule the point
+#' breaks, in order of id, and NA where it breaks none. The columns
+#' `add_shift_columns()` adds are kept, apart from `shift`, which the shift
+#' rule's column replaces.
 #'
-#' @param x A table with the columns `series`, `cl`, `lcl` and `ucl`.
-#' @param centre_line_tolerance As for `add_shift_columns()`.
-#' @param shift_rule_threshold As for `add_shift_columns()`.
+#' @param x A table with the columns `series`, `cl`, `lcl`, `ucl` and
+#'   `sd_estimate`, and those `standard_error_at()` needs for the chart.
+#' @param chart The chart being analysed.
+#' @param trend_applies Whether the trend rule is applied to the chart, as
+#'   `trend_rule_applies()` gives it.
 #'
 #' @return `x`, with the columns added.
 #' @noRd
 add_rule_breaks <- function(x,
-                            centre_line_tolerance,
-                            shift_rule_threshold) {
+                            chart,
+                            trend_applies) {
   x <- add_shift_columns(x,
-    centre_line_tolerance = centre_line_tolerance,
-    shift_rule_threshold = shift_rule_threshold
+    centre_line_tolerance = chart$centre_line_tolerance,
+    shift_rule_threshold = chart$shift_rule_threshold
   )
 
   # rule 1: the point is outside the limits
-  rule1 <- (x$series > x$ucl) | (x$series < x$lcl)
-  rule2 <- x$shift
-
-  x[["rule1"]] <- rule1
-  x[["rule2"]] <- rule2
+  x[["rule1"]] <- (x$series > x$ucl) | (x$series < x$lcl)
+  x[[paste0("rule", chart$rules$shift_id)]] <- x$shift
   x[["shift"]] <- NULL
 
-  # rule 2 takes precedence over rule 1 in the highlight
-  highlight <- rep("None", length(rule1))
-  highlight[which(rule1)] <- "Rule 1"
-  highlight[which(rule2)] <- "Rule 2"
-  x[["highlight"]] <- highlight
+  x <- add_rule_set_columns(x,
+    rules = chart$rules$rules,
+    chart = chart,
+    trend_applies = trend_applies
+  )
+
+  x[["highlight"]] <- first_rule_broken(x, set = chart$rules)
 
   return(x)
 }
@@ -40,21 +44,23 @@ add_rule_breaks <- function(x,
 
 #' Add the rule break columns to each period of a table separately
 #'
-#' A run does not continue from one period into the next. The periods are
+#' A pattern does not continue from one period into the next. The periods are
 #' separated at the rows where `break_point` is TRUE.
 #'
 #' @param limits_table The table the algorithm formed, with a `break_point`
 #'   column.
 #' @param chart The chart being analysed.
+#' @param trend_applies Whether the trend rule is applied to the chart.
 #'
 #' @return `limits_table`, with the columns `add_rule_breaks()` adds.
 #' @noRd
 add_rule_breaks_by_period <- function(limits_table,
-                                      chart) {
+                                      chart,
+                                      trend_applies) {
   if (nrow(limits_table) == 0L) {
     return(add_rule_breaks(limits_table,
-      centre_line_tolerance = chart$centre_line_tolerance,
-      shift_rule_threshold = chart$shift_rule_threshold
+      chart = chart,
+      trend_applies = trend_applies
     ))
   }
 
@@ -64,13 +70,93 @@ add_rule_breaks_by_period <- function(limits_table,
     split(seq_len(nrow(limits_table)), period),
     function(rows) {
       add_rule_breaks(dplyr::slice(limits_table, rows),
-        centre_line_tolerance = chart$centre_line_tolerance,
-        shift_rule_threshold = chart$shift_rule_threshold
+        chart = chart,
+        trend_applies = trend_applies
       )
     }
   )
 
   return(dplyr::bind_rows(tables))
+}
+
+
+#' Add the columns of the rules that need no limits
+#'
+#' For a segment too short to form a period: the trend and alternating rules
+#' are looked for over the points that hold an observation, and every other
+#' rule is left out. `highlight` holds the id of the first of those rules the
+#' point breaks.
+#'
+#' @param table The segment's rows of the prepared series.
+#' @param observed The segment's rows that hold an observation, with
+#'   `run_break`, as `compact_series()` gives them.
+#' @param rows Which rows of `table` are in `observed`.
+#' @param chart The chart being analysed.
+#' @param trend_applies Whether the trend rule is applied to the chart.
+#'
+#' @return `table`, with a column for each trend and alternating rule of the
+#'   chart's rule set, and `highlight`.
+#' @noRd
+add_rule_breaks_without_limits <- function(table,
+                                           observed,
+                                           rows,
+                                           chart,
+                                           trend_applies) {
+  direction_rules <- Filter(
+    function(rule) rule$kind %in% c("trend", "alternating"),
+    chart$rules$rules
+  )
+
+  if (length(direction_rules) == 0L) {
+    return(table)
+  }
+
+  marked <- add_rule_set_columns(
+    observed %>%
+      dplyr::mutate(
+        cl = NA_real_,
+        sd_estimate = NA_real_,
+        above_or_below_cl = NA_integer_
+      ),
+    rules = direction_rules,
+    chart = chart,
+    trend_applies = trend_applies
+  )
+
+  for (rule in direction_rules) {
+    column <- paste0("rule", rule$id)
+    table[[column]] <- rep(NA, nrow(table))
+    table[[column]][rows] <- marked[[column]]
+  }
+
+  table[["highlight"]] <- first_rule_broken(table, set = chart$rules)
+
+  return(table)
+}
+
+
+#' The id of the first rule each point breaks
+#'
+#' @param table A table holding a `rule<id>` column for some or all of the
+#'   rules of `set`.
+#' @param set An `autospc_rule_set`.
+#'
+#' @return integer, one value per row: the lowest id among the rules the point
+#'   breaks, NA where it breaks none
+#' @noRd
+first_rule_broken <- function(table,
+                              set) {
+  highlight <- rep(NA_integer_, nrow(table))
+
+  for (id in rev(rule_set_table(set)$id)) {
+    broken <- table[[paste0("rule", id)]]
+
+    if (!is.null(broken)) {
+      highlight[which(broken)] <- id
+    }
+  }
+
+  return(highlight)
 }
 
 

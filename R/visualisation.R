@@ -84,8 +84,9 @@ create_spc_plot <- function(plot_data,
       "Shewhart Chart.",
       "\n*Shewhart chart rules apply",
       "\nRule 1: Any point outside the control limits",
+      # TEMPORARY until the caption is written from the rule set (#160 stage 7)
       paste(
-        "\nRule 2:",
+        paste0("\nRule ", chart$rules$shift_id, ":"),
         word_for_number(chart$shift_rule_threshold),
         "or more consecutive points all above, or all below, the centre line"
       )
@@ -102,6 +103,7 @@ create_spc_plot <- function(plot_data,
     long_table = long_table,
     r1_col = visualisation_params$r1_col,
     r2_col = visualisation_params$r2_col,
+    rule_set = chart$rules,
     point_size = visualisation_params$point_size,
     rule_title = rule_title,
     line_width_sf = visualisation_params$line_width_sf
@@ -351,14 +353,25 @@ format_spc_plot <- function(plot_unformatted,
                             long_table,
                             r1_col,
                             r2_col,
+                            rule_set,
                             point_size,
                             line_width_sf,
                             rule_title,
                             ymin,
                             ymax) {
+  # TEMPORARY until the palette (#160 stage 7): rule 1 and the shift rule take
+  # r1_col and r2_col, and the other rules a colour each from this list
+  other_ids <- setdiff(rule_set_table(rule_set)$id, c(1L, rule_set$shift_id))
+  other_colours <- rep_len(
+    c("#009E73", "#D55E00", "#CC79A7", "#0072B2", "#F0E442", "#56B4E9"),
+    length(other_ids)
+  )
+  names(other_colours) <- sprintf("Rule %d", other_ids)
+
   point_colours <- c(
     "Rule 1" = r1_col,
-    "Rule 2" = r2_col,
+    stats::setNames(r2_col, paste("Rule", rule_set$shift_id)),
+    other_colours,
     "None" = "black",
     "Excluded from limits calculation" = "grey"
   )

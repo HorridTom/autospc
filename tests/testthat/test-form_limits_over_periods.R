@@ -38,7 +38,8 @@ reformed <- function(chart) {
         periods = calculation_periods(chart$result$table),
         chart = chart
       ),
-      chart = chart
+      chart = chart,
+      trend_applies = trend_rule_applies(chart, table = chart$result$table)
     ),
     table = table
   ))

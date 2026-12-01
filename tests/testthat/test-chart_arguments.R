@@ -30,6 +30,7 @@ chart_argument_alternatives <- list(
   max_exclusions = 1,
   mr_screen_max_loops = 2L,
   centre_line_tolerance = 0.5,
+  rules = rule_set("nelson"),
   floating_median = "yes",
   floating_median_n = 8L,
   # limits can only be extended to a point beyond the end of the data

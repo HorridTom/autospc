@@ -685,6 +685,87 @@ left_at_null <- function(value,
 }
 
 
+#' Check that a value is a rule set, the name of one, or NULL
+#'
+#' @return `NULL`, or an `autospc_rule_set`: `value`, or the named set it
+#'   names. Otherwise an error naming the argument.
+#' @noRd
+match_rule_set <- function(value,
+                           name,
+                           call = rlang::caller_env()) {
+  if (is.null(value) || inherits(value, "autospc_rule_set")) {
+    return(value)
+  }
+
+  if (is.character(value) && length(value) == 1L && !is.na(value)) {
+    return(named_rule_set(value, call = call))
+  }
+
+  rlang::abort(
+    sprintf(
+      paste(
+        "`%s` must be NULL, the name of a rule set, or a rule set made by",
+        "`rule_set()`, not %s."
+      ),
+      name,
+      describe_value(value)
+    ),
+    call = call
+  )
+}
+
+
+#' Resolve the rule set and the shift rule threshold of one call
+#'
+#' `rules` and `shift_rule_threshold` become what `rules_with_shift_length()`
+#' gives. Where both a rule set and a `shift_rule_threshold` other than its
+#' shift length are given, warns that the algorithm and the highlighted shifts
+#' use a different length from the rule set's source.
+#'
+#' @param arguments A named list of the validated argument values for one call,
+#'   with `rules` `NULL` or an `autospc_rule_set`.
+#'
+#' @return `arguments`, with `rules` an `autospc_rule_set` and
+#'   `shift_rule_threshold` a number.
+#' @noRd
+resolve_shift_rule_threshold <- function(arguments) {
+  rules <- arguments$rules
+  threshold <- arguments$shift_rule_threshold
+
+  if (!is.null(rules) && !is.null(threshold) &&
+    threshold != rules$shift_length) {
+    set_name <- if (is.null(rules$label)) {
+      "the rule set"
+    } else {
+      paste0("the rule set (", rules$label, ")")
+    }
+
+    rlang::warn(
+      sprintf(
+        paste(
+          "`shift_rule_threshold` is %s, and the shift rule of %s is a run",
+          "of %s. The algorithm and the highlighted shifts use %s."
+        ),
+        threshold,
+        set_name,
+        rules$shift_length,
+        threshold
+      ),
+      class = "autospc_shift_rule_mismatch_warning"
+    )
+  }
+
+  resolved <- rules_with_shift_length(
+    rules = rules,
+    shift_rule_threshold = threshold
+  )
+  arguments$rules <- resolved$rules
+  arguments$shift_rule_threshold <- resolved$shift_rule_threshold
+
+  return(arguments)
+}
+
+
 #' Check that a value is a single string
 #'
 #' @return `value`, unchanged, or an error naming the argument.
@@ -1190,6 +1271,8 @@ validate_argument_values <- function(arguments,
     "dispersion_chart_establishment",
     call = call
   )
+
+  arguments$rules <- match_rule_set(arguments$rules, "rules", call = call)
 
   for (name in autospc_flag_arguments()) {
     arguments[[name]] <- match_flag(arguments[[name]], name, call = call)

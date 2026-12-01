@@ -39,7 +39,16 @@ build_plot_data <- function(charts,
 #' @noRd
 plot_data_for_chart <- function(chart,
                                 visualisation_params) {
-  table <- chart$result$table
+  # TEMPORARY until the palette (#160 stage 7): each rule is drawn under the
+  # label "Rule <id>", and a point that breaks no rule under "None"
+  table <- chart$result$table %>%
+    dplyr::mutate(
+      highlight = dplyr::if_else(
+        is.na(highlight),
+        "None",
+        paste("Rule", highlight)
+      )
+    )
 
   axes <- axis_specifications(
     table = table,

@@ -300,6 +300,10 @@ k_of_m_breaks <- function(qualifies,
 #'   first point of a stretch and for a point with no value
 #' @noRd
 step_directions <- function(points) {
+  if (nrow(points) == 0L) {
+    return(integer(0))
+  }
+
   direction <- as.integer(sign(c(NA, diff(points$series))))
   first_of_stretch <- c(TRUE, diff(points$stretch) != 0L)
   direction[first_of_stretch] <- NA_integer_

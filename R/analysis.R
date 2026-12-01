@@ -95,10 +95,9 @@ analysis_table_columns <- function(chart) {
     "excluded",
     "break_point",
     "restart",
-    "rule1",
     "run_start",
-    "rule2",
     "above_or_below_cl",
+    rule_columns(chart$rules),
     "highlight",
     "limit_change",
     "period_start",
@@ -121,10 +120,15 @@ analysis_table_columns <- function(chart) {
 #' are on the table by the time either path finishes, so their type comes from
 #' the data or from the code that made them.
 #'
+#' @param chart The chart being analysed.
+#'
 #' @return A named list, one zero-length vector per column.
 #' @noRd
-analysis_column_types <- function() {
-  return(list(
+analysis_column_types <- function(chart) {
+  rule_types <- rep(list(logical(0)), length(rule_columns(chart$rules)))
+  names(rule_types) <- rule_columns(chart$rules)
+
+  return(c(rule_types, list(
     ucl = numeric(0),
     lcl = numeric(0),
     cl = numeric(0),
@@ -134,18 +138,16 @@ analysis_column_types <- function() {
     excluded = logical(0),
     break_point = logical(0),
     restart = logical(0),
-    rule1 = logical(0),
     run_start = logical(0),
-    rule2 = logical(0),
     above_or_below_cl = integer(0),
-    highlight = character(0),
+    highlight = integer(0),
     limit_change = logical(0),
     period_start = integer(0),
     plot_period = character(0),
     cl_change = numeric(0),
     limit_extension = logical(0),
     median = numeric(0)
-  ))
+  )))
 }
 
 
@@ -165,7 +167,7 @@ analysis_column_types <- function() {
 #' @noRd
 fill_analysis_columns <- function(table,
                                   chart) {
-  types <- analysis_column_types()
+  types <- analysis_column_types(chart)
 
   for (column in setdiff(analysis_table_columns(chart), names(table))) {
     table[[column]] <- rep(types[[column]][NA_integer_], nrow(table))
@@ -193,7 +195,8 @@ finish_analysis_table <- function(chart) {
     table = chart$result$table,
     floating_median = chart$floating_median,
     floating_median_n = chart$floating_median_n,
-    segments = segment_rows(chart)
+    segments = segment_rows(chart),
+    shift_column = paste0("rule", chart$rules$shift_id)
   )
 
   # put back the values of the stranded points after a gap, so that they are

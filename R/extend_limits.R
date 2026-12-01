@@ -12,10 +12,11 @@
 # `limits_at_rows()`.
 
 
-#' The columns an extension row is defined by
+#' The columns an extension row is defined by, besides the rule columns
 #'
 #' Every other column of the table describes a subgroup, and an
-#' extension row is not one, so `extension_row()` leaves the rest missing.
+#' extension row is not one, so `extension_row()` leaves the rest missing. The
+#' rule columns, `rule<id>`, are defined too: an extension row breaks no rule.
 #'
 #' @return A character vector of column names.
 #' @noRd
@@ -24,7 +25,7 @@ extension_row_columns <- function() {
     "x", "cl", "ucl", "lcl", "sd_estimate", "sbar",
     "period_type", "period_start", "plot_period",
     "limit_change", "cl_change",
-    "excluded", "break_point", "rule1", "rule2", "run_start",
+    "excluded", "break_point", "run_start",
     "above_or_below_cl", "highlight", "limit_extension"
   )
 
@@ -152,13 +153,12 @@ extension_row <- function(table,
       period_type = "display",
       excluded = NA,
       break_point = FALSE,
-      rule1 = FALSE,
-      rule2 = FALSE,
       run_start = FALSE,
       above_or_below_cl = 0,
-      highlight = "None",
+      highlight = NA_integer_,
       limit_extension = TRUE
-    )
+    ) %>%
+    dplyr::mutate(dplyr::across(dplyr::matches("^rule[0-9]+$"), ~FALSE))
 
   row$period_start <- final_period_start(table)
   row$plot_period <- paste0(row$period_type, row$period_start)
@@ -174,7 +174,14 @@ extension_row <- function(table,
   }
 
   # assigning into the column rather than replacing it keeps the column's type
-  for (column in setdiff(names(row), extension_row_columns())) {
+  rule_columns <- grep("^rule[0-9]+$", names(row), value = TRUE)
+
+  missing_columns <- setdiff(
+    names(row),
+    c(extension_row_columns(), rule_columns)
+  )
+
+  for (column in missing_columns) {
     row[[column]][1L] <- NA
   }
 

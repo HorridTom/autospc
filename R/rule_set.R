@@ -602,6 +602,47 @@ rule_set_table <- function(set) {
 }
 
 
+#' The rule set and the shift length a chart uses
+#'
+#' Where `rules` is `NULL`, the set holds rule 1 and the shift rule only, with
+#' the shift rule's id 2 and its length `shift_rule_threshold`, or 8 where that
+#' is `NULL` too. Where `rules` is a set, `shift_rule_threshold` is its shift
+#' length unless given.
+#'
+#' @param rules `NULL` or an `autospc_rule_set`.
+#' @param shift_rule_threshold `NULL` or the length of the shift rule.
+#'
+#' @return A list of `rules`, an `autospc_rule_set`, and
+#'   `shift_rule_threshold`, a whole number.
+#' @noRd
+rules_with_shift_length <- function(rules,
+                                    shift_rule_threshold) {
+  if (is.null(rules)) {
+    if (is.null(shift_rule_threshold)) {
+      shift_rule_threshold <- 8L
+    }
+
+    rules <- rule_set(shift_id = 2, shift_length = shift_rule_threshold)
+  } else if (is.null(shift_rule_threshold)) {
+    shift_rule_threshold <- rules$shift_length
+  }
+
+  return(list(rules = rules, shift_rule_threshold = shift_rule_threshold))
+}
+
+
+#' The names of a rule set's columns
+#'
+#' @param set An `autospc_rule_set`.
+#'
+#' @return A character vector, `rule<id>` for each rule in order of id, rule 1
+#'   and the shift rule included.
+#' @noRd
+rule_columns <- function(set) {
+  return(paste0("rule", rule_set_table(set)$id))
+}
+
+
 #' A named rule set
 #'
 #' @param name One of `autospc_rule_set_names()`.

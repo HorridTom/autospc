@@ -62,13 +62,18 @@ test_that("defaults populated as expected", {
 test_that("a chart built without chart parameters takes autospc()'s defaults", {
   chart <- test_chart_c()
 
-  # baseline_length and restart_after_gap are the exceptions: autospc()
-  # declares them NULL, and the chart takes period_min in their place. The tests
-  # above cover them.
+  # baseline_length and restart_after_gap are exceptions: autospc() declares
+  # them NULL, and the chart takes period_min in their place. The tests above
+  # cover them. rules and shift_rule_threshold are exceptions too: autospc()
+  # declares them NULL, and the chart takes a rule set of rule 1 and the shift
+  # rule, with a shift of 8
   parameters <- setdiff(
     autospc_chart_parameters(),
-    c("baseline_length", "restart_after_gap")
+    c("baseline_length", "restart_after_gap", "rules", "shift_rule_threshold")
   )
+
+  expect_identical(chart$rules, rule_set(shift_id = 2, shift_length = 8))
+  expect_identical(chart$shift_rule_threshold, 8L)
 
   for (parameter in parameters) {
     # where the default declares a set of accepted values, the first is the
@@ -78,6 +83,14 @@ test_that("a chart built without chart parameters takes autospc()'s defaults", {
       info = parameter
     )
   }
+})
+
+
+test_that("a chart built without shift_rule_threshold takes its rule set's shift length", {
+  expect_identical(test_chart_c(rules = "nelson")$shift_rule_threshold, 9L)
+  chart <- test_chart_c(rules = "nelson", shift_rule_threshold = 7L)
+
+  expect_identical(chart$shift_rule_threshold, 7L)
 })
 
 

@@ -115,6 +115,7 @@ autospc_chart_elements <- function() {
     "max_exclusions",
     "mr_screen_max_loops",
     "centre_line_tolerance",
+    "rules",
     "floating_median",
     "floating_median_n",
     "extend_limits_to",
@@ -217,6 +218,12 @@ build_charts <- function(chart_type,
       ...
     )
   })
+
+  # TEMPORARY until dispersion_rules (#160 stage 8): the dispersion chart of a
+  # pair highlights rule 1 and the shift rule only
+  if (!is.null(charts$dispersion)) {
+    charts$dispersion$rules$rules <- list()
+  }
 
   return(charts)
 }
@@ -398,6 +405,7 @@ assemble_chart_list <- function(
     max_exclusions = autospc_default("max_exclusions"),
     mr_screen_max_loops = autospc_default("mr_screen_max_loops"),
     centre_line_tolerance = autospc_default("centre_line_tolerance"),
+    rules = autospc_default("rules"),
     floating_median = autospc_default("floating_median"),
     floating_median_n = autospc_default("floating_median_n"),
     extend_limits_to = autospc_default("extend_limits_to"),
@@ -412,6 +420,13 @@ assemble_chart_list <- function(
   if (is.null(restart_after_gap)) {
     restart_after_gap <- period_min
   }
+
+  resolved <- rules_with_shift_length(
+    rules = match_rule_set(rules, "rules"),
+    shift_rule_threshold = shift_rule_threshold
+  )
+  rules <- resolved$rules
+  shift_rule_threshold <- resolved$shift_rule_threshold
 
   floating_median <- match_choice(floating_median, "floating_median")
 
@@ -449,6 +464,7 @@ assemble_chart_list <- function(
     max_exclusions = max_exclusions,
     mr_screen_max_loops = mr_screen_max_loops,
     centre_line_tolerance = centre_line_tolerance,
+    rules = rules,
     floating_median = floating_median,
     floating_median_n = floating_median_n,
     extend_limits_to = extend_limits_to,

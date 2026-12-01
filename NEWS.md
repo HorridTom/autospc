@@ -17,6 +17,38 @@
   unaffected. Set `dispersion_chart_establishment = "independent"` to keep the
   results of 0.3.0.
 
+* **The default of `shift_rule_threshold` is now `NULL`**, with the threshold
+  taken from the shift rule from the rule set specified in `rules` by default.
+  The effective default threshold is 8, the value used when `rules` is left at
+  its default NULL (#160). So choosing a different rule set can change where the
+  algorithm re-establishes the limits: `rules = "nelson"` uses a shift of 9.
+  Giving both a rule set and a `shift_rule_threshold` other than its shift
+  length warns, with class `autospc_shift_rule_mismatch_warning`.
+
+#### The table `plot_chart = FALSE` returns
+
+* **The rule columns now come after `run_start` and `above_or_below_cl`**
+  (#160). By default they are `rule1` and `rule2`, as before. With a rule set
+  given by `rules` there is one logical column per rule, named `rule<id>` and
+  following the set's numbering, so `rule2` is not always the shift.
+
+* **`highlight` holds the id of the first rule a point breaks, as an integer,
+  and `NA` where it breaks none**, in place of "Rule 1", "Rule 2" and "None"
+  (#160).
+
+* **A point outside the limits that is also part of a shift is highlighted as
+  rule 1**, where it was highlighted as rule 2 (#160). The highlight is the
+  first rule broken in order of id, and rule 1 comes first in every rule set.
+
+* With a rule set that has a trend or alternating rule, those rules are
+  looked for in a series too short to form a period, since they need no limits
+  (#160).
+
+#### Changes to the drawing
+
+* **A point outside the limits that is part of a shift takes the colour of
+  rule 1** (#160), where it took the colour of rule 2.
+
 #### The candidate tables
 
 * The tables kept with `keep_candidate_tables = TRUE` hold the columns the
@@ -44,6 +76,13 @@
   turn.
   Every set also has rule 1, a point outside the limits, and the shift rule,
   whose id and length the set gives. Printing a set lists its rules.
+
+* **`rules`, in `autospc()` and `facet_stages()`, chooses the rules that are
+  highlighted** (#160): the name of a rule set, or a set made by `rule_set()`.
+  The default, `NULL`, highlights rule 1 and the shift rule, as before. The
+  trend rule is not applied to the P, P', U and U' charts, whose limits vary
+  within a period, nor to the Xbar and S charts where the subgroup sizes
+  differ.
 
 ## Bug fixes
 

@@ -185,6 +185,12 @@ autospc_chart_parameters <- function() {
 #' Callers pass a `chart_type` that `validate_chart_type()` has already
 #' accepted, so anything reaching here is one of `autospc_chart_types()`.
 #'
+#' The dispersion chart of a pair takes its rule set from the location chart's
+#' and `dispersion_rules`, as `dispersion_rule_set()` gives it.
+#'
+#' @param dispersion_rules The rule set given for the dispersion chart of a
+#'   pair, already checked by `match_dispersion_rules()`, or `NULL`.
+#'
 #' @return A list of one or two `autospc_chart` objects.
 #' @noRd
 build_charts <- function(chart_type,
@@ -193,6 +199,7 @@ build_charts <- function(chart_type,
                          y,
                          n,
                          s,
+                         dispersion_rules = NULL,
                          ...) {
   chart_types <- autospc_pair_types()[[chart_type]]
   construct <- autospc_chart
@@ -219,10 +226,12 @@ build_charts <- function(chart_type,
     )
   })
 
-  # TEMPORARY until dispersion_rules (#160 stage 8): the dispersion chart of a
-  # pair highlights rule 1 and the shift rule only
   if (!is.null(charts$dispersion)) {
-    charts$dispersion$rules$rules <- list()
+    charts$dispersion$rules <- dispersion_rule_set(
+      charts$dispersion,
+      location_rules = charts$location$rules,
+      dispersion_rules = dispersion_rules
+    )
   }
 
   return(charts)
@@ -665,6 +674,15 @@ sd_estimate_at.autospc_chart <- function(chart, statistics, rows) {
 #' @return TRUE
 #' @noRd
 trend_rule_applies.autospc_chart <- function(chart, table) {
+  return(TRUE)
+}
+
+
+#' Whether the shift rule is applied to a chart
+#'
+#' @return TRUE
+#' @noRd
+shift_rule_applies.autospc_chart <- function(chart) {
   return(TRUE)
 }
 

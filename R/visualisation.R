@@ -80,6 +80,27 @@ create_spc_plot <- function(plot_data,
 
   applied <- applied_rule_ids(chart$rules, table = table)
 
+  # the legend shows the rules applied on either chart of a pair, each once. A
+  # rule has the same id in the two charts' sets, so they are joined by id
+  legend_rules <- rule_set_table(chart$rules)
+  legend_applied <- applied
+
+  if (pair) {
+    dispersion_applied <- applied_rule_ids(
+      plot_data$dispersion$chart$rules,
+      table = plot_data$dispersion$table
+    )
+
+    legend_rules <- dplyr::bind_rows(
+      legend_rules,
+      rule_set_table(plot_data$dispersion$chart$rules)
+    ) %>%
+      dplyr::distinct(id, .keep_all = TRUE) %>%
+      dplyr::arrange(id)
+
+    legend_applied <- sort(union(applied, dispersion_applied))
+  }
+
   if (visualisation_params$use_caption) {
     caption <- rules_caption(
       chart_type = chart_type,
@@ -98,8 +119,8 @@ create_spc_plot <- function(plot_data,
     plot_unformatted,
     long_table = long_table,
     rule_scale = rule_colour_scale(
-      rule_set = chart$rules,
-      applied = applied,
+      rules = legend_rules,
+      applied = legend_applied,
       chart_palette = visualisation_params$chart_palette,
       table = table,
       title = rule_title
@@ -195,6 +216,21 @@ create_spc_plot <- function(plot_data,
         axis.text.x = ggplot2::element_blank(),
         axis.ticks.x = ggplot2::element_blank()
       )
+
+    if (visualisation_params$use_caption) {
+      caption <- paste(
+        c(
+          caption,
+          dispersion_caption_line(
+            dispersion_chart = plot_data$dispersion$chart,
+            location_rules = chart$rules,
+            applied = applied,
+            dispersion_applied = dispersion_applied
+          )
+        ),
+        collapse = "\n"
+      )
+    }
 
     dispersion_plot <- draw_dispersion_panel(
       plot_data = plot_data$dispersion,
@@ -317,7 +353,7 @@ create_timeseries_plot <- function(table,
         show.legend = c(colour = TRUE, fill = FALSE)
       ) +
       rule_colour_scale(
-        rule_set = chart$rules,
+        rules = rule_set_table(chart$rules),
         applied = applied,
         chart_palette = visualisation_params$chart_palette,
         table = table,
@@ -643,14 +679,52 @@ rules_caption <- function(chart_type,
 }
 
 
+#' The caption line naming the rules a pair's dispersion chart did not apply
+#'
+#' The rules applied on the location chart but on no point of the dispersion
+#' chart, for example "MR chart: Rule 2 (Shift) not applied". The legend shows
+#' the location chart's rules, so this is where the caption says which of them
+#' the dispersion chart lacks.
+#'
+#' @param dispersion_chart The dispersion chart.
+#' @param location_rules The location chart's `autospc_rule_set`.
+#' @param applied,dispersion_applied The ids of the rules applied on the
+#'   location chart and on the dispersion chart, as `applied_rule_ids()` gives
+#'   them.
+#'
+#' @return A string, or `NULL` where the dispersion chart applied every rule
+#'   the location chart did.
+#' @noRd
+dispersion_caption_line <- function(dispersion_chart,
+                                    location_rules,
+                                    applied,
+                                    dispersion_applied) {
+  missing_ids <- setdiff(applied, dispersion_applied)
+
+  if (length(missing_ids) == 0L) {
+    return(NULL)
+  }
+
+  rules <- rule_set_table(location_rules)
+  rules <- rules[match(missing_ids, rules$id), ]
+
+  return(sprintf(
+    "%s chart: %s %s not applied",
+    chart_type_label(dispersion_chart),
+    if (length(missing_ids) == 1L) "Rule" else "Rules",
+    paste0(rules$id, " (", rules$label, ")", collapse = ", ")
+  ))
+}
+
+
 #' The colour scale of the points
 #'
-#' Every rule of the set has a colour, so the scale's limits hold every rule,
-#' and its legend shows the rules applied to at least one point, broken or
-#' not, under their labels. A point that breaks no rule is black, and is in
-#' the legend as "None" where there is such a point.
+#' Every rule has a colour, so the scale's limits hold every rule, and its
+#' legend shows the rules applied to at least one point, broken or not, under
+#' their labels. A point that breaks no rule is black, and is in the legend as
+#' "None" where there is such a point.
 #'
-#' @param rule_set The chart's `autospc_rule_set`.
+#' @param rules The rules, one row each, as `rule_set_table()` gives them.
 #' @param applied The ids of the rules applied, as `applied_rule_ids()` gives
 #'   them.
 #' @param chart_palette The colours the caller gave, or `NULL`.
@@ -660,12 +734,11 @@ rules_caption <- function(chart_type,
 #'
 #' @return A ggplot2 colour scale.
 #' @noRd
-rule_colour_scale <- function(rule_set,
+rule_colour_scale <- function(rules,
                               applied,
                               chart_palette,
                               table,
                               title) {
-  rules <- rule_set_table(rule_set)
   keys <- paste0("rule", rules$id)
 
   colours <- chart_colours(chart_palette, ids = rules$id)

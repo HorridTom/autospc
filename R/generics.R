@@ -276,6 +276,33 @@ trend_rule_applies <- function(chart, table) {
 }
 
 
+#' Whether the shift rule is applied to a chart
+#'
+#' Applied by default. The moving range chart of a pair applies it only where
+#' the algorithm runs on the moving ranges, under "independent".
+#'
+#' @return TRUE or FALSE
+#' @noRd
+shift_rule_applies <- function(chart) {
+  UseMethod("shift_rule_applies")
+}
+
+
+#' The rules other than rule 1 and the shift a dispersion chart gets by default
+#'
+#' What the dispersion chart of a pair applies when `dispersion_rules` is
+#' `NULL`. Only the dispersion chart of a pair has an answer, so there is no
+#' default method.
+#'
+#' @param rules The location chart's `autospc_rule_set`.
+#'
+#' @return A list of `autospc_rule` objects.
+#' @noRd
+default_dispersion_rules <- function(chart, rules) {
+  UseMethod("default_dispersion_rules")
+}
+
+
 #' Columns a dispersion chart adds when its pair is joined wide
 #'
 #' Only the dispersion chart of a pair has an answer, so there is no default.

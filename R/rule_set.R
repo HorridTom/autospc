@@ -727,3 +727,51 @@ named_rule_set <- function(name,
 autospc_rule_set_names <- function() {
   return(c("provost_murray", "western_electric", "nelson"))
 }
+
+
+#' The rule set of the dispersion chart of a pair
+#'
+#' Rule 1, the shift with the location chart's id and length, and the other
+#' rules: those of `dispersion_rules` where it is given, and otherwise the
+#' chart's default, from `default_dispersion_rules()`. Whether the shift is
+#' applied is the chart's own, from `shift_rule_applies()`. The set takes the
+#' location chart's label.
+#'
+#' @param chart The dispersion chart.
+#' @param location_rules The location chart's `autospc_rule_set`.
+#' @param dispersion_rules An `autospc_rule_set`, or `NULL`.
+#'
+#' @return An `autospc_rule_set`.
+#' @noRd
+dispersion_rule_set <- function(chart,
+                                location_rules,
+                                dispersion_rules) {
+  others <- if (is.null(dispersion_rules)) {
+    default_dispersion_rules(chart, rules = location_rules)
+  } else {
+    dispersion_rules$rules
+  }
+
+  return(new_autospc_rule_set(
+    rules = others,
+    shift_id = location_rules$shift_id,
+    shift_length = location_rules$shift_length,
+    label = location_rules$label
+  ))
+}
+
+
+#' The rule columns of a dispersion chart in its pair's wide table
+#'
+#' @param chart The dispersion chart.
+#' @param prefix The prefix the columns take, for example `"mr_"`.
+#'
+#' @return A named character vector: the name each column takes in the joined
+#'   table, holding the name of the dispersion chart's column.
+#' @noRd
+paired_rule_columns <- function(chart,
+                                prefix) {
+  columns <- c(rule_columns(chart$rules), "highlight")
+
+  return(stats::setNames(columns, paste0(prefix, columns)))
+}

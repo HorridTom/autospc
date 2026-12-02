@@ -132,30 +132,99 @@ validate_algorithm_parameters <- function(arguments,
 }
 
 
-#' Warn that `dispersion_chart_establishment` has no effect on a chart type
+#' Warn that an argument for the dispersion chart has no effect on a chart type
 #'
 #' Called by `autospc()` and `facet_stages()` when the caller set
-#' `dispersion_chart_establishment`. Warns where `chart_type` is not a pair,
-#' because only the dispersion chart of a pair reads the argument.
+#' `dispersion_chart_establishment` or `dispersion_rules`. Warns where
+#' `chart_type` is not a pair, because only the dispersion chart of a pair
+#' reads them. The warning's class is `autospc_<argument>_ignored_warning`.
 #'
+#' @param argument The argument's name.
 #' @param chart_type The chart type the caller gave, already accepted by
 #'   `validate_chart_type()`.
 #'
 #' @return NULL, invisibly.
 #' @noRd
-warn_dispersion_chart_establishment_ignored <- function(chart_type) {
+warn_pair_argument_ignored <- function(argument,
+                                       chart_type) {
   if (!chart_type %in% names(autospc_pair_types())) {
     rlang::warn(
       paste0(
-        "`dispersion_chart_establishment` applies only to the pairs \"",
+        "`", argument, "` applies only to the pairs \"",
         paste(names(autospc_pair_types()), collapse = "\" and \""),
         "\", so it is ignored for chart_type = \"", chart_type, "\"."
       ),
-      class = "autospc_dispersion_chart_establishment_ignored_warning"
+      class = paste0("autospc_", argument, "_ignored_warning")
     )
   }
 
   return(invisible(NULL))
+}
+
+
+#' Check the rule set given for the dispersion chart of a pair
+#'
+#' A name or a rule set, as `match_rule_set()` accepts, whose rules other than
+#' rule 1 and its own shift rule can sit beside `rules` in one legend: none
+#' has the id of the shift rule in `rules`, or the id of a different rule in
+#' `rules`. Two rules are the same where their descriptions are.
+#'
+#' @param value The value given for `dispersion_rules`.
+#' @param rules The location chart's `autospc_rule_set`.
+#'
+#' @return `NULL`, or an `autospc_rule_set`; otherwise an error.
+#' @noRd
+match_dispersion_rules <- function(value,
+                                   rules,
+                                   call = rlang::caller_env()) {
+  value <- match_rule_set(value, "dispersion_rules", call = call)
+
+  if (is.null(value)) {
+    return(value)
+  }
+
+  given <- rule_set_table(value)
+  given <- given[!given$id %in% c(1L, value$shift_id), ]
+
+  location <- rule_set_table(rules)
+
+  for (row in seq_len(nrow(given))) {
+    id <- given$id[[row]]
+    match <- location[location$id == id, ]
+
+    if (id == rules$shift_id) {
+      rlang::abort(
+        sprintf(
+          paste(
+            "Rule %d of `dispersion_rules` (%s) has the id of the shift rule",
+            "in `rules`. The two charts of a pair share their colours and",
+            "legend, so a rule must have the same id in both sets."
+          ),
+          id,
+          given$label[[row]]
+        ),
+        call = call
+      )
+    }
+
+    if (nrow(match) == 1L && match$description != given$description[[row]]) {
+      rlang::abort(
+        sprintf(
+          paste(
+            "Rule %d of `dispersion_rules` (%s) has the id of a different",
+            "rule in `rules` (%s). The two charts of a pair share their",
+            "colours and legend, so a rule must have the same id in both sets."
+          ),
+          id,
+          given$label[[row]],
+          match$label
+        ),
+        call = call
+      )
+    }
+  }
+
+  return(value)
 }
 
 

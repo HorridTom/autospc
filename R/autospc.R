@@ -147,6 +147,18 @@
 #' `highlight` holds the id of the first rule each point breaks. A rule set
 #' also gives the default of `shift_rule_threshold`, so it can change where the
 #' algorithm re-establishes the limits.
+#' @param dispersion_rules The rules for the dispersion chart of a pair (the MR
+#' chart of "XMR" or the S chart of "XbarS"): `NULL`, the name of a rule set or
+#' a rule set made by [rule_set()], as for `rules`. The dispersion chart always
+#' has rule 1, and the shift rule with the id and length `rules` gives it; an MR
+#' chart applies the shift rule only where `dispersion_chart_establishment` is
+#' "independent". `NULL`, the default, adds no other rules to an MR chart, and
+#' all of `rules`' other rules to an S chart. A rule set given adds its rules
+#' other than rule 1 and its own shift rule. A rule that has the shift rule's id
+#' in `rules`, or the id of a different rule in `rules`, is an error, because
+#' the two charts share colour scheme and legend. Ignored, with a warning, for a
+#' chart type that is not a pair. The returned table has the dispersion chart's
+#' rule columns and `highlight`, prefixed `mr_` or `s_`.
 #' @param floating_median Whether to add a floating median line to the chart,
 #' calculated based on the final floating_median_n data points on the chart:
 #' "no" - do not display a floating median,
@@ -342,6 +354,7 @@ autospc <- function(data,
                     mr_screen_max_loops = 1L,
                     centre_line_tolerance = 0,
                     rules = NULL,
+                    dispersion_rules = NULL,
                     floating_median = c("no", "yes", "auto"),
                     floating_median_n = 12L,
                     ## Output Type
@@ -431,8 +444,13 @@ autospc <- function(data,
 
   arguments <- resolve_shift_rule_threshold(arguments)
 
-  # Assigned as a single-element list so that a NULL sets the element rather
+  # Assigned as single-element lists so that a NULL sets the element rather
   # than deleting it.
+  arguments["dispersion_rules"] <- list(match_dispersion_rules(
+    arguments$dispersion_rules,
+    rules = arguments$rules
+  ))
+
   arguments["chart_palette"] <- list(palette_with_deprecated_colours(
     arguments$chart_palette,
     r1_col = r1_col,
@@ -449,7 +467,11 @@ autospc <- function(data,
   validate_chart_type(chart_type)
 
   if (!missing(dispersion_chart_establishment)) {
-    warn_dispersion_chart_establishment_ignored(chart_type)
+    warn_pair_argument_ignored("dispersion_chart_establishment", chart_type)
+  }
+
+  if (!missing(dispersion_rules)) {
+    warn_pair_argument_ignored("dispersion_rules", chart_type)
   }
 
   # Build the chart objects: one chart, or a pair.
@@ -460,6 +482,7 @@ autospc <- function(data,
     y = y_name,
     n = n_name,
     s = s_name,
+    dispersion_rules = arguments$dispersion_rules,
     !!!chart_args
   )
 

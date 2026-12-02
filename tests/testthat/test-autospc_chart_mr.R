@@ -251,7 +251,10 @@ test_that("the moving range label separates thousands", {
 test_that("the moving range chart names the columns it adds to its pair", {
   expect_identical(
     paired_columns(test_chart_mr()),
-    c(mr = "series", amr = "cl", url = "ucl", lrl = "lcl")
+    c(
+      mr = "series", amr = "cl", url = "ucl", lrl = "lcl",
+      mr_rule1 = "rule1", mr_rule2 = "rule2", mr_highlight = "highlight"
+    )
   )
 })
 

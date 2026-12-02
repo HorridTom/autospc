@@ -257,15 +257,43 @@ limit_bounds.autospc_chart_mr <- function(chart) {
 }
 
 
+#' Whether the shift rule is applied to the moving range chart
+#'
+#' Only under "independent", where the algorithm runs on the moving ranges.
+#' Under "forced" and "shared" the moving range chart's periods come from the
+#' X chart, so a shift on it would never re-establish its limits.
+#'
+#' @return TRUE or FALSE
+#' @noRd
+shift_rule_applies.autospc_chart_mr <- function(chart) {
+  return(identical(chart$dispersion_chart_establishment, "independent"))
+}
+
+
+#' The rules other than rule 1 and the shift the moving range chart gets
+#'
+#' None: rule 1, and the shift where it applies, are the only rules used on a
+#' moving range chart.
+#'
+#' @return An empty list.
+#' @noRd
+default_dispersion_rules.autospc_chart_mr <- function(chart, rules) {
+  return(list())
+}
+
+
 #' Columns the moving range chart adds when its pair is joined wide
 #'
 #' The moving range and its centre line and limits, as `mr`, `amr`, `url` and
-#' `lrl`.
+#' `lrl`, and its rule columns and `highlight`, prefixed `mr_`.
 #'
 #' @return named character vector
 #' @noRd
 paired_columns.autospc_chart_mr <- function(chart) {
-  return(c(mr = "series", amr = "cl", url = "ucl", lrl = "lcl"))
+  return(c(
+    mr = "series", amr = "cl", url = "ucl", lrl = "lcl",
+    paired_rule_columns(chart, prefix = "mr_")
+  ))
 }
 
 

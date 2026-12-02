@@ -246,12 +246,27 @@ trend_rule_applies.autospc_chart_s <- function(chart, table) {
 #' Columns the S chart adds when its pair is joined wide
 #'
 #' The subgroup standard deviations and their centre line and limits, as
-#' `subgroup_s`, `s_cl`, `s_ucl` and `s_lcl`.
+#' `subgroup_s`, `s_cl`, `s_ucl` and `s_lcl`, and its rule columns and
+#' `highlight`, prefixed `s_`.
 #'
 #' @return named character vector
 #' @noRd
 paired_columns.autospc_chart_s <- function(chart) {
-  return(c(subgroup_s = "series", s_cl = "cl", s_ucl = "ucl", s_lcl = "lcl"))
+  return(c(
+    subgroup_s = "series", s_cl = "cl", s_ucl = "ucl", s_lcl = "lcl",
+    paired_rule_columns(chart, prefix = "s_")
+  ))
+}
+
+
+#' The rules other than rule 1 and the shift the S chart gets
+#'
+#' All of the location chart's.
+#'
+#' @return A list of `autospc_rule` objects.
+#' @noRd
+default_dispersion_rules.autospc_chart_s <- function(chart, rules) {
+  return(rules$rules)
 }
 
 

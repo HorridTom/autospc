@@ -44,6 +44,17 @@
   looked for in a series too short to form a period, since they need no limits
   (#160).
 
+* **The result table of a chart pair has the dispersion chart's rule columns and
+  `highlight`**, at the end, prefixed `mr_` for an XMR pair and `s_` for an
+  XbarS pair. For example: `mr_rule1`, `mr_rule2` and `mr_highlight` (#160).
+
+* **The MR chart of an XMR pair applies the shift rule only where
+  `dispersion_chart_establishment` is "independent"** (#160). Under "forced",
+  now the default, and "shared", the MR chart's periods come from the X chart,
+  so a shift on it would never re-establish its limits: `mr_rule2` is `NA`
+  throughout, no shift is highlighted on the MR chart, and the floating median
+  "auto" draws no median there.
+
 #### Changes to the drawing
 
 * **A point outside the limits that is part of a shift takes the colour of
@@ -108,6 +119,19 @@
   trend rule is not applied to the P, P', U and U' charts, whose limits vary
   within a period, nor to the Xbar and S charts where the subgroup sizes
   differ.
+
+* **`dispersion_rules`, in `autospc()`, chooses the rules of the dispersion
+  chart of a pair** (#160): the name of a rule set, or a set made by
+  `rule_set()`. The dispersion chart always has rule 1, and the shift rule as
+  `rules` gives it (on an MR chart only under "independent"). The default,
+  `NULL`, adds no other rules to an MR chart and all of `rules`' other rules to
+  an S chart. A rule set given adds its other rules; one whose id is the shift
+  rule's in `rules`, or a different rule's, is an error, because the two
+  charts share their colours and legend. The legend shows the rules applied on
+  either chart, and the caption names those applied on the location chart but
+  not on the dispersion chart, for example "MR chart: Rule 2 (Shift) not
+  applied". `dispersion_rules` is ignored, with a warning, for a chart type
+  that is not a pair.
 
 * **`chart_palette`, in `autospc()` and `facet_stages()`, sets the colours of
   the points** (#160): a character vector named `rule<id>` for each rule's

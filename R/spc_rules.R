@@ -3,8 +3,9 @@
 #' One logical column per rule of the chart's rule set, named `rule<id>`:
 #' `rule1` (the point is outside the limits), the shift rule's column (the
 #' point is in a run of at least `shift_rule_threshold` points on one side of
-#' the centre line, as the algorithm finds it), and a column for each of the
-#' set's other rules. `highlight` holds the id of the first rule the point
+#' the centre line, as the algorithm finds it, or NA throughout where the
+#' shift rule is not applied to the chart), and a column for each of the set's
+#' other rules. `highlight` holds the id of the first rule the point
 #' breaks, in order of id, and NA where it breaks none. The columns
 #' `add_shift_columns()` adds are kept, apart from `shift`, which the shift
 #' rule's column replaces.
@@ -27,7 +28,11 @@ add_rule_breaks <- function(x,
 
   # rule 1: the point is outside the limits
   x[["rule1"]] <- (x$series > x$ucl) | (x$series < x$lcl)
-  x[[paste0("rule", chart$rules$shift_id)]] <- x$shift
+  x[[paste0("rule", chart$rules$shift_id)]] <- if (shift_rule_applies(chart)) {
+    x$shift
+  } else {
+    rep(NA, nrow(x))
+  }
   x[["shift"]] <- NULL
 
   x <- add_rule_set_columns(x,

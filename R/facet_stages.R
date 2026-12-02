@@ -90,8 +90,13 @@ facet_stages <- function(data,
 
   arguments <- resolve_shift_rule_threshold(arguments)
 
-  # Assigned as a single-element list so that a NULL sets the element rather
+  # Assigned as single-element lists so that a NULL sets the element rather
   # than deleting it.
+  arguments["dispersion_rules"] <- list(match_dispersion_rules(
+    arguments$dispersion_rules,
+    rules = arguments$rules
+  ))
+
   arguments["chart_palette"] <- list(palette_with_deprecated_colours(
     arguments$chart_palette,
     r1_col = deprecated_colours$r1_col,
@@ -104,8 +109,10 @@ facet_stages <- function(data,
 
   validate_chart_type(arguments$chart_type)
 
-  if ("dispersion_chart_establishment" %in% names(given)) {
-    warn_dispersion_chart_establishment_ignored(arguments$chart_type)
+  for (name in c("dispersion_chart_establishment", "dispersion_rules")) {
+    if (name %in% names(given)) {
+      warn_pair_argument_ignored(name, arguments$chart_type)
+    }
   }
 
   # facet_stages() draws no pairs, so a pair is faceted as its location chart.
@@ -174,6 +181,7 @@ facet_stages <- function(data,
         y = "y",
         n = "n",
         s = "s",
+        dispersion_rules = arguments$dispersion_rules,
         !!!chart_args
       )
 

@@ -29,6 +29,7 @@ autospc(
   mr_screen_max_loops = 1L,
   centre_line_tolerance = 0,
   rules = NULL,
+  dispersion_rules = NULL,
   floating_median = c("no", "yes", "auto"),
   floating_median_n = 12L,
   plot_chart = TRUE,
@@ -236,6 +237,19 @@ rules. The returned table has a logical column \verb{rule<id>} for each rule, an
 \code{highlight} holds the id of the first rule each point breaks. A rule set
 also gives the default of \code{shift_rule_threshold}, so it can change where the
 algorithm re-establishes the limits.}
+
+\item{dispersion_rules}{The rules for the dispersion chart of a pair (the MR
+chart of "XMR" or the S chart of "XbarS"): \code{NULL}, the name of a rule set or
+a rule set made by \code{\link[=rule_set]{rule_set()}}, as for \code{rules}. The dispersion chart always
+has rule 1, and the shift rule with the id and length \code{rules} gives it; an MR
+chart applies the shift rule only where \code{dispersion_chart_establishment} is
+"independent". \code{NULL}, the default, adds no other rules to an MR chart, and
+all of \code{rules}' other rules to an S chart. A rule set given adds its rules
+other than rule 1 and its own shift rule. A rule that has the shift rule's id
+in \code{rules}, or the id of a different rule in \code{rules}, is an error, because
+the two charts share colour scheme and legend. Ignored, with a warning, for a
+chart type that is not a pair. The returned table has the dispersion chart's
+rule columns and \code{highlight}, prefixed \code{mr_} or \code{s_}.}
 
 \item{floating_median}{Whether to add a floating median line to the chart,
 calculated based on the final floating_median_n data points on the chart:

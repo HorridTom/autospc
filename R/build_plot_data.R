@@ -182,6 +182,7 @@ combine_plot_data <- function(plot_data,
 #'
 #' A pair is one analysis of one series shown as two charts, so it goes out
 #' wide: the dispersion chart's series and limits sit beside the location
+#' chart's, and its rule columns and `highlight` come after all the location
 #' chart's columns, under the names `paired_columns()` gives them.
 #'
 #' @param location_table The location chart's analysed table.
@@ -193,6 +194,7 @@ combine_plot_data <- function(plot_data,
 join_dispersion_columns <- function(location_table,
                                     dispersion) {
   columns <- paired_columns(dispersion$chart)
+  rule_columns <- names(columns)[grepl("^(rule[0-9]+|highlight)$", columns)]
 
   joined <- location_table %>%
     dplyr::left_join(
@@ -200,9 +202,10 @@ join_dispersion_columns <- function(location_table,
         dplyr::select(x, dplyr::all_of(columns)),
       by = c("x" = "x")
     ) %>%
+    # the rule columns are left at the end, where the join put them
     dplyr::select(
       x, series, y, cl, ucl, lcl,
-      dplyr::all_of(names(columns)),
+      dplyr::all_of(setdiff(names(columns), rule_columns)),
       dplyr::everything()
     )
 

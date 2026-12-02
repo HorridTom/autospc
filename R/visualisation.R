@@ -984,30 +984,37 @@ format_x_axis <- function(spc_plot,
 
 
 add_limit_connectors <- function(long_table) {
-  x_sequence <- long_table %>%
-    dplyr::distinct(x) %>%
-    dplyr::arrange(x) %>%
-    dplyr::pull(x)
+  # The table of a faceted plot holds every stage, and an x can be in several
+  # of them, in a different period in each. The periods of each stage are
+  # joined within that stage only
+  stage <- intersect("stage", names(long_table))
+
+  # Each x value in each stage, with the x value before it in that stage
+  previous_x <- long_table %>%
+    dplyr::distinct(dplyr::across(dplyr::all_of(stage)), x) %>%
+    dplyr::group_by(dplyr::across(dplyr::all_of(stage))) %>%
+    dplyr::arrange(x, .by_group = TRUE) %>%
+    dplyr::mutate(prev_x = dplyr::lag(x)) %>%
+    dplyr::ungroup()
 
   # Dataframe listing each display period in the data, with information on
   # first x value in period, and previous x value to that, along with the
   # values of each line at that previous point
   display_periods <- long_table %>%
     dplyr::filter(period_type == "display") %>%
-    dplyr::distinct(
-      plot_period,
-      x
-    ) %>%
-    dplyr::group_by(plot_period) %>%
-    dplyr::summarise(x = dplyr::first(x)) %>%
-    dplyr::rowwise() %>%
-    dplyr::mutate(prev_x = x_sequence[which(x_sequence == x) - 1L]) %>%
-    dplyr::ungroup() %>%
+    dplyr::group_by(dplyr::across(dplyr::all_of(c(stage, "plot_period")))) %>%
+    dplyr::summarise(x = dplyr::first(x, order_by = x), .groups = "drop") %>%
+    dplyr::left_join(previous_x, by = c(stage, "x")) %>%
+    dplyr::filter(!is.na(prev_x)) %>%
     dplyr::left_join(
       long_table %>%
-        dplyr::distinct(x, plotted_line, value) %>%
-        dplyr::rename(prev_value = value),
-      by = c("prev_x" = "x")
+        dplyr::distinct(
+          dplyr::across(dplyr::all_of(stage)),
+          prev_x = x,
+          plotted_line,
+          prev_value = value
+        ),
+      by = c(stage, "prev_x")
     )
 
   # Create additional rows to be added into long_table, with the line values at
@@ -1018,10 +1025,7 @@ add_limit_connectors <- function(long_table) {
     dplyr::inner_join(
       display_periods %>%
         dplyr::select(-plot_period),
-      by = c(
-        "x" = "x",
-        "plotted_line" = "plotted_line"
-      )
+      by = c(stage, "x", "plotted_line")
     ) %>%
     dplyr::filter(plotted_line %in% c("cl", "ucl", "lcl")) %>%
     dplyr::mutate(

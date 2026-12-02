@@ -160,6 +160,11 @@
   fails with an error when `log_file_path` is given. The dispersion chart's log
   now records that there are too few points to form control limits.
 
+* In a faceted plot, a stage's limits are no longer joined to the previous
+  period's limits across a re-establishment where another stage has a display
+  period starting at the same point. Each display period is joined to the
+  calculation period before it within its own stage only.
+
 # autospc 0.3.0
 
 This release adds U and U' charts, restarts of the algorithm (forced, and after

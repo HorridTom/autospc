@@ -893,6 +893,14 @@ format_x_axis <- function(spc_plot,
                           x_date_format,
                           start_x,
                           end_x) {
+  # seq() accepts an interval such as "3 months" only for dates and date-times
+  if (is.character(x_break) && !any(x_class %in% c("Date", "POSIXct"))) {
+    rlang::abort(paste(
+      "x_break can be text, such as \"3 months\", only when x holds",
+      "dates or date-times."
+    ))
+  }
+
   if (any(x_class == "Date")) {
     if (is.null(x_break)) {
       spc_plot <- spc_plot +
@@ -951,10 +959,10 @@ format_x_axis <- function(spc_plot,
           limits = c(start_x, end_x)
         )
     } else {
-      if (any(class(x_break) != "difftime")) {
+      if (!inherits(x_break, "difftime") && !is.character(x_break)) {
         rlang::abort(paste(
-          "Please specify x_break as a difftime object when",
-          "x is POSIXct."
+          "Please specify x_break as a difftime object, or as text such",
+          "as \"3 months\", when x is POSIXct."
         ))
       }
       spc_plot <- spc_plot +

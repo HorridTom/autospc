@@ -657,6 +657,47 @@ match_axis_value <- function(value,
 }
 
 
+#' Check that an argument gives a valid spacing between horizontal axis breaks
+#'
+#' The spacing is a single value on the horizontal axis, or text naming a
+#' calendar interval, such as "month" or "3 months". The text is passed as the
+#' `by` argument of `seq()`, which accepts it for dates and date-times and keeps
+#' the breaks on the same day of each month or year, where a number of days
+#' would not. Only the intervals that `seq()` accepts for both dates and
+#' date-times are allowed. Whether the axis holds dates or date-times is not
+#' known here, so text given for a numeric axis is refused in
+#' `format_x_axis()`.
+#'
+#' @return `value`, or an error naming the argument.
+#' @noRd
+match_axis_step <- function(value,
+                            name,
+                            call = rlang::caller_env()) {
+  if (!is.character(value)) {
+    return(match_axis_value(value, name, call = call))
+  }
+
+  is_interval <- length(value) == 1L &&
+    grepl("^([1-9][0-9]* )?(day|week|month|quarter|year)s?$", value)
+
+  if (!is_interval) {
+    rlang::abort(
+      sprintf(
+        paste(
+          "`%s` must be a single value on the horizontal axis, or text",
+          "naming an interval such as \"month\" or \"3 months\", not %s."
+        ),
+        name,
+        describe_value(value)
+      ),
+      call = call
+    )
+  }
+
+  return(value)
+}
+
+
 #' Check that one argument is a range on the vertical axis
 #'
 #' A single number is the upper end, which is what override_y_lim accepted
@@ -1428,6 +1469,7 @@ validate_argument_values <- function(arguments,
 
     arguments[[name]] <- switch(kinds[[name]],
       axis_value = match_axis_value(value, name, call = call),
+      axis_step = match_axis_step(value, name, call = call),
       axis_range = match_axis_range(value, name, call = call),
       axis_window = match_axis_window(value, name, call = call),
       axis_values = match_axis_values(value, name, call = call),

@@ -610,6 +610,38 @@ test_that("an axis value rejects more than one value and NA", {
 })
 
 
+test_that("x_break accepts text naming an interval that seq() accepts", {
+  for (interval in c("month", "months", "3 months", "quarter", "1 year")) {
+    expect_identical(match_axis_step(interval, "x_break"), interval)
+  }
+
+  expect_identical(match_axis_step(30, "x_break"), 30)
+})
+
+
+test_that("x_break that is not text is checked as an axis value", {
+  expect_error(match_axis_step(c(1, 2), "x_break"), "a single value")
+  expect_error(match_axis_step(NA, "x_break"), "a single value")
+})
+
+
+test_that("x_break rejects other text", {
+  for (bad in c("banana", "0 months", "-1 month", "3  months", "monthly", "hour")) {
+    expect_error(
+      match_axis_step(bad, "x_break"),
+      "text naming an interval",
+      info = bad
+    )
+  }
+
+  expect_error(
+    match_axis_step(c("1 month", "2 months"), "x_break"),
+    "text naming an interval"
+  )
+  expect_error(match_axis_step(NA_character_, "x_break"), "naming an interval")
+})
+
+
 test_that("an argument autospc declares as NULL accepts NULL", {
   for (name in names(autospc_numeric_arguments())) {
     if (!is.null(autospc_default(name))) {

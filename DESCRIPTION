@@ -14,7 +14,7 @@ Imports:
     dplyr,
     fpCompare,
     ggnewscale,
-    ggplot2,
+    ggplot2 (>= 3.4.0),
     lifecycle,
     magrittr,
     rlang,

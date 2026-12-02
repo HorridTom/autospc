@@ -105,6 +105,12 @@
   the shift rule's, whatever its id. Where `chart_palette` names the same
   rule, its colour is used.
 
+### Dependencies
+
+* **ggplot2 3.4.0 or later is now required in `DESCRIPTION`** (#311). The
+  package already needed it, for the `linewidth` aesthetic; drawing the limits
+  as steps needs 3.3.0.
+
 ## New features
 
 * **Rule sets: `rule_set()`, `zone_rule()`, `trend_rule()` and

@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autospc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,8 @@
 </ul></div>
 <div class="section level5">
 <h5 id="changes-to-the-drawing-0-3-0-9001">Changes to the drawing<a class="anchor" aria-label="anchor" href="#changes-to-the-drawing-0-3-0-9001"></a></h5>
-<ul><li><p><strong>A point outside the limits that is part of a shift takes the colour of rule 1</strong> (#160), where it took the colour of rule 2.</p></li>
+<ul><li><p><strong>The centre line and control limits are drawn as steps</strong> (#311): flat over each point, changing halfway between points. Limits that vary from point to point, as on P, P’, U and U’ charts and on Xbar and S charts with varying subgroup sizes, are no longer joined by sloping lines. Limits that do not vary are drawn as before.</p></li>
+<li><p><strong>A point outside the limits that is part of a shift takes the colour of rule 1</strong> (#160), where it took the colour of rule 2.</p></li>
 <li><p><strong>Excluded points are marked with a grey outline.</strong> (#160, #312), previously they were drawn grey. They are the same overall size as every other point. The legend key “Excluded from limits calculation” shows the grey outline round a white centre.</p></li>
 <li><p><strong>The legend shows each rule’s label</strong>, for example “Outside limits” and “Shift” in place of “Rule 1” and “Rule 2”, and shows every rule applied to at least one point, whether or not any point breaks it (#160).</p></li>
 <li><p><strong>The caption is written from the rule set</strong> (#160). For a set with a name it names the set, for example “Rules: Provost and Murray”; otherwise it lists each rule, so the default caption reads “Rule 1: 1 point outside the limits” and “Rule 2: 8 in a row on one side of the centre line”. It says where the shift length is not the set’s own, and which rules were applied to no point, for example “Rule 3 (Trend) not applied: the limits vary”.</p></li>
@@ -79,6 +80,11 @@
 <ul><li><p><strong><code>na_ends_run</code> is renamed <code>na_ends_pattern</code></strong>, in <code><a href="../reference/autospc.html">autospc()</a></code> and <code><a href="../reference/facet_stages.html">facet_stages()</a></code> (#160). <code>na_ends_run</code> still works, with a warning, and will be removed in 0.5.0. Where both are given, <code>na_ends_pattern</code> is used.</p></li>
 <li><p><strong><code>r1_col</code> and <code>r2_col</code> are deprecated in favour of <code>chart_palette</code></strong>, in <code><a href="../reference/autospc.html">autospc()</a></code> and <code><a href="../reference/facet_stages.html">facet_stages()</a></code> (#160). They still work, with a warning, and will be removed in 0.5.0: <code>r1_col</code> gives rule 1’s colour and <code>r2_col</code> the shift rule’s, whatever its id. Where <code>chart_palette</code> names the same rule, its colour is used.</p></li>
 </ul></div>
+<div class="section level4">
+<h4 id="dependencies-0-3-0-9001">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies-0-3-0-9001"></a></h4>
+<ul><li>
+<strong>ggplot2 3.4.0 or later is now required in <code>DESCRIPTION</code></strong> (#311). The package already needed it, for the <code>linewidth</code> aesthetic; drawing the limits as steps needs 3.3.0.</li>
+</ul></div>
 </div>
 <div class="section level3">
 <h3 id="new-features-0-3-0-9001">New features<a class="anchor" aria-label="anchor" href="#new-features-0-3-0-9001"></a></h3>
@@ -89,7 +95,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-0-3-0-9001">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-3-0-9001"></a></h3>
-<ul><li>A pair with too few points to form a period, with <code>dispersion_chart_establishment</code> set to “forced” or “shared”, no longer gives the warning “no non-missing arguments to min; returning Inf”, and no longer fails with an error when <code>log_file_path</code> is given. The dispersion chart’s log now records that there are too few points to form control limits.</li>
+<ul><li><p>A pair with too few points to form a period, with <code>dispersion_chart_establishment</code> set to “forced” or “shared”, no longer gives the warning “no non-missing arguments to min; returning Inf”, and no longer fails with an error when <code>log_file_path</code> is given. The dispersion chart’s log now records that there are too few points to form control limits.</p></li>
+<li><p>In a faceted plot, a stage’s limits are no longer joined to the previous period’s limits across a re-establishment where another stage has a display period starting at the same point. Each display period is joined to the calculation period before it within its own stage only.</p></li>
 </ul></div>
 </div>
     <div class="section level2">

@@ -64,6 +64,12 @@
 
 ##### Changes to the drawing
 
+- **The centre line and control limits are drawn as steps** (#311): flat
+  over each point, changing halfway between points. Limits that vary
+  from point to point, as on P, P’, U and U’ charts and on Xbar and S
+  charts with varying subgroup sizes, are no longer joined by sloping
+  lines. Limits that do not vary are drawn as before.
+
 - **A point outside the limits that is part of a shift takes the colour
   of rule 1** (#160), where it took the colour of rule 2.
 
@@ -113,6 +119,12 @@
   (#160). They still work, with a warning, and will be removed in 0.5.0:
   `r1_col` gives rule 1’s colour and `r2_col` the shift rule’s, whatever
   its id. Where `chart_palette` names the same rule, its colour is used.
+
+#### Dependencies
+
+- **ggplot2 3.4.0 or later is now required in `DESCRIPTION`** (#311).
+  The package already needed it, for the `linewidth` aesthetic; drawing
+  the limits as steps needs 3.3.0.
 
 ### New features
 
@@ -181,6 +193,12 @@
   Inf”, and no longer fails with an error when `log_file_path` is given.
   The dispersion chart’s log now records that there are too few points
   to form control limits.
+
+- In a faceted plot, a stage’s limits are no longer joined to the
+  previous period’s limits across a re-establishment where another stage
+  has a display period starting at the same point. Each display period
+  is joined to the calculation period before it within its own stage
+  only.
 
 ## autospc 0.3.0
 

@@ -513,10 +513,15 @@ format_spc_plot <- function(plot_unformatted,
     )
   }
 
+  # where the outline is drawn, an excluded point is drawn by its own layer,
+  # smaller, so that it sits inside the outline
   plot_unformatted <- plot_unformatted +
     ggnewscale::new_scale_colour() +
     ggplot2::geom_point(
-      data = . %>% dplyr::filter(plotted_line == "series"),
+      data = . %>% dplyr::filter(
+        plotted_line == "series",
+        !(highlight_exclusions & excluded %in% TRUE)
+      ),
       ggplot2::aes(colour = highlight),
       size = point_size,
       na.rm = TRUE,
@@ -526,6 +531,16 @@ format_spc_plot <- function(plot_unformatted,
       # only; ggplot2 reads a single TRUE, named or not, as TRUE for every
       # legend, hence the second element
       show.legend = c(colour = TRUE, fill = FALSE)
+    ) +
+    ggplot2::geom_point(
+      data = . %>% dplyr::filter(
+        plotted_line == "series",
+        highlight_exclusions & excluded %in% TRUE
+      ),
+      ggplot2::aes(colour = highlight),
+      size = point_size * excluded_point_scale(),
+      na.rm = TRUE,
+      show.legend = FALSE
     ) +
     rule_scale +
     theme_autospc()
@@ -674,12 +689,51 @@ rule_colour_scale <- function(rule_set,
 }
 
 
+#' The size of an excluded point, as a fraction of the size of every other
+#'
+#' An excluded point is drawn at this fraction of `point_size`, inside an
+#' outline of the full size, so the outline shows as a ring round it.
+#'
+#' @return A number.
+#' @noRd
+excluded_point_scale <- function() {
+  return(0.6)
+}
+
+
+#' Draw the legend key of the outline round an excluded point
+#'
+#' The key shows the outline alone: the outline's disk, with a white disk on
+#' top of it of the size an excluded point is drawn at. It has the arguments
+#' of a ggplot2 `draw_key_*()` function, so it can be given as a layer's
+#' `key_glyph`.
+#'
+#' @param data,params,size As ggplot2 gives them to a key drawing function:
+#'   the key's aesthetics, the layer's parameters and the key's size.
+#'
+#' @return A grob.
+#' @noRd
+draw_key_excluded_outline <- function(data,
+                                      params,
+                                      size) {
+  inner <- data
+  inner$colour <- "white"
+  inner$size <- data$size * excluded_point_scale()
+
+  return(grid::grobTree(
+    ggplot2::draw_key_point(data, params, size),
+    ggplot2::draw_key_point(inner, params, size)
+  ))
+}
+
+
 #' Draw an outline round each point excluded from the limits calculation
 #'
-#' The outline is a disk drawn behind the point, wider than it by 1.6 points
-#' (a stroke of 1), so the point is drawn at the same size as every other and
-#' keeps the colour of the rule it breaks. The disk is drawn only where there
-#' is an excluded point, and has its own legend key.
+#' The outline is a disk the size of every other point, drawn behind the
+#' excluded point, which is drawn smaller on top of it (see
+#' `excluded_point_scale()`) in the colour of the rule it breaks. So an
+#' excluded point is no bigger than any other. The disk is drawn only where
+#' there is an excluded point, and has its own legend key.
 #'
 #' @param plot The ggplot, before its points are drawn.
 #' @param long_table The plot data in long form.
@@ -709,7 +763,8 @@ add_excluded_outlines <- function(plot,
       ggplot2::geom_point(
         data = excluded_points,
         ggplot2::aes(colour = "excluded"),
-        size = point_size + 1.6
+        size = point_size,
+        key_glyph = draw_key_excluded_outline
       ) +
       ggplot2::scale_colour_manual(
         NULL,

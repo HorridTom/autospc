@@ -14,8 +14,9 @@ draw <- function(...) {
   ))
 }
 
-# The points layer coloured by the first rule each point breaks
-rule_points <- function(plot) {
+# The points layers coloured by the first rule each point breaks: every
+# point not excluded, then the excluded points drawn inside their outline
+rule_layers <- function(plot) {
   is_rule_layer <- vapply(
     plot$layers,
     function(layer) {
@@ -27,7 +28,12 @@ rule_points <- function(plot) {
     logical(1L)
   )
 
-  return(ggplot2::ggplot_build(plot)$data[[which(is_rule_layer)]])
+  return(ggplot2::ggplot_build(plot)$data[is_rule_layer])
+}
+
+# Every point coloured by the first rule it breaks, whichever layer drew it
+rule_points <- function(plot) {
+  return(dplyr::bind_rows(rule_layers(plot)))
 }
 
 # The points layer drawn as the outline round the excluded points
@@ -293,17 +299,60 @@ test_that("the caption says which rule was not applied, and why", {
 })
 
 
-test_that("an excluded point is drawn with an outline behind it", {
+test_that("an excluded point is drawn smaller, inside an outline of full size", {
   plot <- draw(max_exclusions = 3L)
 
   excluded <- plot$data %>%
     dplyr::filter(plotted_line == "series", excluded %in% TRUE)
   outline <- outline_points(plot)
+  layers <- rule_layers(plot)
 
   expect_gt(nrow(excluded), 0L)
+
+  # the outline is the size of every other point
   expect_identical(sort(outline$x), sort(as.numeric(excluded$x)))
   expect_true(all(outline$colour == "grey55"))
-  expect_true(all(outline$size == 2 + 1.6))
+  expect_true(all(outline$size == 2))
+  expect_true(all(layers[[1]]$size == 2))
+
+  # the excluded points are drawn by the second layer only, at 60% of the size
+  expect_length(layers, 2L)
+  expect_false(any(layers[[1]]$x %in% outline$x))
+  expect_identical(sort(layers[[2]]$x), sort(outline$x))
+  expect_true(all(layers[[2]]$size == 2 * 0.6))
+})
+
+
+test_that("without highlight_exclusions an excluded point is drawn as any other", {
+  layers <- rule_layers(draw(max_exclusions = 3L, highlight_exclusions = FALSE))
+
+  expect_equal(nrow(layers[[2]]), 0L)
+  expect_true(all(layers[[1]]$size == 2))
+})
+
+
+test_that("the excluded key shows the outline round a white disk", {
+  legends <- legend_grobs(draw(
+    max_exclusions = 3L,
+    chart_palette = c(excluded = "red")
+  ))
+
+  # every points grob in a grob, with its colour and size
+  points_grobs <- function(g) {
+    if (inherits(g, "points")) {
+      return(list(g))
+    }
+    children <- c(g$grobs, g$children)
+    return(unlist(lapply(children, points_grobs), recursive = FALSE))
+  }
+
+  key <- points_grobs(legends[[2]])
+  colours <- vapply(key, function(g) g$gp$col, character(1L), USE.NAMES = FALSE)
+  sizes <- vapply(key, function(g) g$gp$fontsize, numeric(1L))
+
+  # ggplot2 gives the colours as hex codes
+  expect_identical(colours, c("#FF0000FF", "#FFFFFFFF"))
+  expect_lt(sizes[[2]], sizes[[1]])
 })
 
 

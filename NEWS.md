@@ -49,9 +49,10 @@
 * **A point outside the limits that is part of a shift takes the colour of
   rule 1** (#160), where it took the colour of rule 2.
 
-* **An excluded point keeps the colour of the rule it breaks, with a grey
-  outline round it** (#160, #312), where it was drawn grey. The outline's
-  legend key is "Excluded from limits calculation", as before.
+* **Excluded points are marked with a grey outline.** (#160, #312), previously
+  they were drawn grey. They are the same overall size as every other point. The
+  legend key "Excluded from limits calculation" shows the grey outline round a
+  white centre.
 
 * **The legend shows each rule's label**, for example "Outside limits" and
   "Shift" in place of "Rule 1" and "Rule 2", and shows every rule applied to at

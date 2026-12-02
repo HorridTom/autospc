@@ -19,32 +19,21 @@ test_that("Linetypes are formed correctly", {
   # layer 2 has n rows, as it holds one series
   expect_equal(nrow(layer_2), 150L)
 
-  rle_layer_1 <- rle(layer_1$linetype)
-  rle_layer_2 <- rle(layer_2$linetype)
+  # each x has the centre line, solid, and the two limits, dashed; an x with a
+  # connector has each twice. The rows are counted at each x rather than read
+  # in order, since rows sharing an x come in no particular order
+  linetypes_at_x <- layer_1 %>%
+    dplyr::count(x, linetype) %>%
+    tidyr::pivot_wider(names_from = linetype, values_from = n)
 
-  correct_answer_1 <- structure(
-    list(
-      lengths = rep(
-        c(1L, 2L),
-        153
-      ),
-      values = rep(
-        c("solid", "42"),
-        153
-      )
-    ),
-    class = "rle"
-  )
-  correct_answer_2 <- structure(
-    list(
-      lengths = 150L,
-      values = "solid"
-    ),
-    class = "rle"
-  )
+  expect_setequal(names(linetypes_at_x), c("x", "solid", "42"))
+  expect_identical(linetypes_at_x$`42`, 2L * linetypes_at_x$solid)
+  expect_identical(sum(linetypes_at_x$solid == 2L), 3L)
 
-  expect_identical(rle_layer_1, correct_answer_1)
-  expect_identical(rle_layer_2, correct_answer_2)
+  expect_identical(
+    rle(layer_2$linetype),
+    structure(list(lengths = 150L, values = "solid"), class = "rle")
+  )
 })
 
 

@@ -490,9 +490,12 @@ format_spc_plot <- function(plot_unformatted,
 
   names(linecolour_scale) <- list_of_plot_periods
 
-  # Create spc plot components
+  # Create spc plot components. The centre line and limits are drawn as steps:
+  # flat over each point, changing halfway between points, so that limits that
+  # vary from point to point are not joined by sloping lines. Each period is
+  # drawn separately, so a re-establishment leaves a gap
   plot_unformatted <- plot_unformatted +
-    ggplot2::geom_line(
+    ggplot2::geom_step(
       data = . %>% dplyr::filter(
         plotted_line %in% c("cl", "ucl", "lcl")
       ),
@@ -501,6 +504,7 @@ format_spc_plot <- function(plot_unformatted,
         linetype = plotted_line,
         linewidth = plotted_line
       ),
+      direction = "mid",
       na.rm = TRUE
     ) +
     ggplot2::geom_line(

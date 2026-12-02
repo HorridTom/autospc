@@ -57,6 +57,12 @@
 
 #### Changes to the drawing
 
+* **The centre line and control limits are drawn as steps** (#311): flat over
+  each point, changing halfway between points. Limits that vary from point to
+  point, as on P, P', U and U' charts and on Xbar and S charts with varying
+  subgroup sizes, are no longer joined by sloping lines. Limits that do not
+  vary are drawn as before.
+
 * **A point outside the limits that is part of a shift takes the colour of
   rule 1** (#160), where it took the colour of rule 2.
 

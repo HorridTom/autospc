@@ -254,6 +254,22 @@ dispersion_observed_rows.autospc_chart_xbar <- function(chart,
 }
 
 
+#' Whether the trend rule is applied to a chart
+#'
+#' Applied only where every point's subgroup size is the same, because the
+#' limits vary with the subgroup size.
+#'
+#' @return TRUE or FALSE
+#' @noRd
+trend_rule_applies.autospc_chart_xbar <- function(chart, table) {
+  sizes <- table %>%
+    dplyr::filter(!is.na(series)) %>%
+    dplyr::pull(n)
+
+  return(length(unique(sizes)) <= 1L)
+}
+
+
 #' The number of points the S chart has in a calculation period of each length
 #'
 #' The subgroups with a standard deviation.
@@ -331,22 +347,6 @@ limits_table_columns.autospc_chart_xbar <- function(chart) {
 #' @noRd
 sd_estimate_at.autospc_chart_xbar <- function(chart, statistics, rows) {
   return(xbar_sd_estimate(sbar = statistics$sbar, n = rows$n))
-}
-
-
-#' Whether the trend rule is applied to a chart
-#'
-#' Applied only where every point's subgroup size is the same, because the
-#' limits vary with the subgroup size.
-#'
-#' @return TRUE or FALSE
-#' @noRd
-trend_rule_applies.autospc_chart_xbar <- function(chart, table) {
-  sizes <- table %>%
-    dplyr::filter(!is.na(series)) %>%
-    dplyr::pull(n)
-
-  return(length(unique(sizes)) <= 1L)
 }
 
 

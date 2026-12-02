@@ -34,19 +34,21 @@ whose length is \code{shift_rule_threshold}. The other rules are built with
 \details{
 \code{rule_set()} takes either the name of one of the sets below, or the rules of
 a set of your own. Printing a named set shows its rules, so a set of your own
-can start from one of them.
+can start from one of them. A set, or the name of one, is given to
+\code{\link[=autospc]{autospc()}} as \code{rules}, or as \code{dispersion_rules} for the dispersion chart of
+a pair. Without one, autospc highlights rule 1 and the shift rule only.
 }
 \section{Named sets}{
 
 \describe{
-\item{\code{"provost_murray"}}{Provost and Murray (2011), the default. Rule 1,
+\item{\code{"provost_murray"}}{Provost and Murray (2011). Rule 1,
 a single point outside the limits; rule 2, the shift rule, a run of eight
 or more points on one side of the centre line; rule 3, six consecutive
 points increasing or decreasing; rule 4, two out of three consecutive
 points beyond two standard deviations, on either side of the centre line;
 rule 5, fifteen consecutive points within one standard deviation of the
 centre line.}
-\item{\code{"western_electric"}}{The Western Electric Company (1956) handbook's
+\item{\code{"western_electric"}}{The Western Electric Company (1958) handbook's
 tests 1 to 4. Test 1, a single point outside the limits; test 2, two out of
 three successive points beyond two standard deviations, on one side of the
 centre line; test 3, four out of five successive points beyond one
@@ -83,8 +85,8 @@ rule_set(
 Provost, L. P. and Murray, S. K. (2011). \emph{The Health Care Data Guide:
 Learning from Data for Improvement}. Jossey-Bass.
 
-Western Electric Company (1956). \emph{Statistical Quality Control Handbook}.
-Western Electric Company.
+Western Electric Company (1958). \emph{Statistical Quality Control Handbook}
+(2nd ed.). Western Electric Company.
 
 Nelson, L. S. (1984). The Shewhart control chart - tests for special causes.
 \emph{Journal of Quality Technology}, 16(4), 237-239.

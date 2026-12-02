@@ -140,6 +140,17 @@ prepare_data.autospc_chart_up <- function(chart) {
 }
 
 
+#' Whether the trend rule is applied to a chart
+#'
+#' Not applied: the limits vary with the denominator.
+#'
+#' @return FALSE
+#' @noRd
+trend_rule_applies.autospc_chart_up <- function(chart, table) {
+  return(FALSE)
+}
+
+
 #' Calculate control limits for a subset of U'-chart data
 #'
 #' As for the U chart, but with the standard deviation estimate multiplied by
@@ -198,17 +209,6 @@ limit_bounds.autospc_chart_up <- function(chart) {
 #' @noRd
 limits_table_columns.autospc_chart_up <- function(chart) {
   return(c("y", "n"))
-}
-
-
-#' Whether the trend rule is applied to a chart
-#'
-#' Not applied: the limits vary with the denominator.
-#'
-#' @return FALSE
-#' @noRd
-trend_rule_applies.autospc_chart_up <- function(chart, table) {
-  return(FALSE)
 }
 
 

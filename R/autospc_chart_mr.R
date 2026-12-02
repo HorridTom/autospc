@@ -97,6 +97,18 @@ autospc_chart_mr <- function(data,
 # observation, so the superclass default - return the chart unchanged - is
 # the correct behaviour.
 
+#' The rules other than rule 1 and the shift the moving range chart gets
+#'
+#' None: rule 1, and the shift where it applies, are the only rules used on a
+#' moving range chart.
+#'
+#' @return An empty list.
+#' @noRd
+default_dispersion_rules.autospc_chart_mr <- function(chart, rules) {
+  return(list())
+}
+
+
 #' Turn the aggregated data into the series the algorithm analyses
 #'
 #' An MR chart analyses the moving ranges of the values the user supplied, so
@@ -267,18 +279,6 @@ limit_bounds.autospc_chart_mr <- function(chart) {
 #' @noRd
 shift_rule_applies.autospc_chart_mr <- function(chart) {
   return(identical(chart$dispersion_chart_establishment, "independent"))
-}
-
-
-#' The rules other than rule 1 and the shift the moving range chart gets
-#'
-#' None: rule 1, and the shift where it applies, are the only rules used on a
-#' moving range chart.
-#'
-#' @return An empty list.
-#' @noRd
-default_dispersion_rules.autospc_chart_mr <- function(chart, rules) {
-  return(list())
 }
 
 

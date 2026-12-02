@@ -15,6 +15,21 @@ round_counts <- function(chart) {
 }
 
 
+#' The rules other than rule 1 and the shift a dispersion chart gets by default
+#'
+#' What the dispersion chart of a pair applies when `dispersion_rules` is
+#' `NULL`. Only the dispersion chart of a pair has an answer, so there is no
+#' default method.
+#'
+#' @param rules The location chart's `autospc_rule_set`.
+#'
+#' @return A list of `autospc_rule` objects.
+#' @noRd
+default_dispersion_rules <- function(chart, rules) {
+  UseMethod("default_dispersion_rules")
+}
+
+
 #' Aggregate data for analysis
 #'
 #' @return autospc_chart object of the same class as chart
@@ -102,6 +117,21 @@ observed_rows <- function(chart,
                           data,
                           location = FALSE) {
   UseMethod("observed_rows")
+}
+
+
+#' Whether the trend rule is applied to a chart
+#'
+#' The trend rule is not applied where the limits vary within a period. Applied
+#' by default. Overridden by the classes whose limits vary with the
+#' denominator or the subgroup size.
+#'
+#' @param table The analysed table, with one row per point.
+#'
+#' @return TRUE or FALSE
+#' @noRd
+trend_rule_applies <- function(chart, table) {
+  UseMethod("trend_rule_applies")
 }
 
 
@@ -261,21 +291,6 @@ sd_estimate_at <- function(chart, statistics, rows) {
 }
 
 
-#' Whether the trend rule is applied to a chart
-#'
-#' The trend rule is not applied where the limits vary within a period. Applied
-#' by default. Overridden by the classes whose limits vary with the
-#' denominator or the subgroup size.
-#'
-#' @param table The analysed table, with one row per point.
-#'
-#' @return TRUE or FALSE
-#' @noRd
-trend_rule_applies <- function(chart, table) {
-  UseMethod("trend_rule_applies")
-}
-
-
 #' Whether the shift rule is applied to a chart
 #'
 #' Applied by default. The moving range chart of a pair applies it only where
@@ -285,21 +300,6 @@ trend_rule_applies <- function(chart, table) {
 #' @noRd
 shift_rule_applies <- function(chart) {
   UseMethod("shift_rule_applies")
-}
-
-
-#' The rules other than rule 1 and the shift a dispersion chart gets by default
-#'
-#' What the dispersion chart of a pair applies when `dispersion_rules` is
-#' `NULL`. Only the dispersion chart of a pair has an answer, so there is no
-#' default method.
-#'
-#' @param rules The location chart's `autospc_rule_set`.
-#'
-#' @return A list of `autospc_rule` objects.
-#' @noRd
-default_dispersion_rules <- function(chart, rules) {
-  UseMethod("default_dispersion_rules")
 }
 
 

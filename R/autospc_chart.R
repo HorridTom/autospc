@@ -554,6 +554,17 @@ observed_rows.autospc_chart <- function(chart,
 }
 
 
+#' Whether the trend rule is applied to a chart
+#'
+#' Applied: the limits do not vary within a period.
+#'
+#' @return TRUE
+#' @noRd
+trend_rule_applies.autospc_chart <- function(chart, table) {
+  return(TRUE)
+}
+
+
 #' Whether the point at the start of a mirrored calculation period is excluded
 #' from that period's calculation
 #'
@@ -664,17 +675,6 @@ limits_table_columns.autospc_chart <- function(chart) {
 #' @noRd
 sd_estimate_at.autospc_chart <- function(chart, statistics, rows) {
   return(rep_len(statistics$sd_estimate, nrow(rows)))
-}
-
-
-#' Whether the trend rule is applied to a chart
-#'
-#' Applied: the limits do not vary within a period.
-#'
-#' @return TRUE
-#' @noRd
-trend_rule_applies.autospc_chart <- function(chart, table) {
-  return(TRUE)
 }
 
 

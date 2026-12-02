@@ -111,10 +111,11 @@ autospc_chart_elements <- function() {
     "prevent_establishment_in",
     "restart_after_gap",
     "dispersion_chart_establishment",
-    "na_ends_run",
+    "na_ends_pattern",
     "max_exclusions",
     "mr_screen_max_loops",
     "centre_line_tolerance",
+    "rules",
     "floating_median",
     "floating_median_n",
     "extend_limits_to",
@@ -184,6 +185,12 @@ autospc_chart_parameters <- function() {
 #' Callers pass a `chart_type` that `validate_chart_type()` has already
 #' accepted, so anything reaching here is one of `autospc_chart_types()`.
 #'
+#' The dispersion chart of a pair takes its rule set from the location chart's
+#' and `dispersion_rules`, as `dispersion_rule_set()` gives it.
+#'
+#' @param dispersion_rules The rule set given for the dispersion chart of a
+#'   pair, already checked by `match_dispersion_rules()`, or `NULL`.
+#'
 #' @return A list of one or two `autospc_chart` objects.
 #' @noRd
 build_charts <- function(chart_type,
@@ -192,6 +199,7 @@ build_charts <- function(chart_type,
                          y,
                          n,
                          s,
+                         dispersion_rules = NULL,
                          ...) {
   chart_types <- autospc_pair_types()[[chart_type]]
   construct <- autospc_chart
@@ -217,6 +225,14 @@ build_charts <- function(chart_type,
       ...
     )
   })
+
+  if (!is.null(charts$dispersion)) {
+    charts$dispersion$rules <- dispersion_rule_set(
+      charts$dispersion,
+      location_rules = charts$location$rules,
+      dispersion_rules = dispersion_rules
+    )
+  }
 
   return(charts)
 }
@@ -394,10 +410,11 @@ assemble_chart_list <- function(
     restart_after_gap = autospc_default("restart_after_gap"),
     dispersion_chart_establishment =
       autospc_default("dispersion_chart_establishment"),
-    na_ends_run = autospc_default("na_ends_run"),
+    na_ends_pattern = autospc_default("na_ends_pattern"),
     max_exclusions = autospc_default("max_exclusions"),
     mr_screen_max_loops = autospc_default("mr_screen_max_loops"),
     centre_line_tolerance = autospc_default("centre_line_tolerance"),
+    rules = autospc_default("rules"),
     floating_median = autospc_default("floating_median"),
     floating_median_n = autospc_default("floating_median_n"),
     extend_limits_to = autospc_default("extend_limits_to"),
@@ -412,6 +429,13 @@ assemble_chart_list <- function(
   if (is.null(restart_after_gap)) {
     restart_after_gap <- period_min
   }
+
+  resolved <- rules_with_shift_length(
+    rules = match_rule_set(rules, "rules"),
+    shift_rule_threshold = shift_rule_threshold
+  )
+  rules <- resolved$rules
+  shift_rule_threshold <- resolved$shift_rule_threshold
 
   floating_median <- match_choice(floating_median, "floating_median")
 
@@ -445,10 +469,11 @@ assemble_chart_list <- function(
     prevent_establishment_in = prevent_establishment_in,
     restart_after_gap = restart_after_gap,
     dispersion_chart_establishment = dispersion_chart_establishment,
-    na_ends_run = na_ends_run,
+    na_ends_pattern = na_ends_pattern,
     max_exclusions = max_exclusions,
     mr_screen_max_loops = mr_screen_max_loops,
     centre_line_tolerance = centre_line_tolerance,
+    rules = rules,
     floating_median = floating_median,
     floating_median_n = floating_median_n,
     extend_limits_to = extend_limits_to,
@@ -526,6 +551,17 @@ observed_rows.autospc_chart <- function(chart,
                                         data,
                                         location = FALSE) {
   return(!is.na(data$series))
+}
+
+
+#' Whether the trend rule is applied to a chart
+#'
+#' Applied: the limits do not vary within a period.
+#'
+#' @return TRUE
+#' @noRd
+trend_rule_applies.autospc_chart <- function(chart, table) {
+  return(TRUE)
 }
 
 
@@ -639,6 +675,15 @@ limits_table_columns.autospc_chart <- function(chart) {
 #' @noRd
 sd_estimate_at.autospc_chart <- function(chart, statistics, rows) {
   return(rep_len(statistics$sd_estimate, nrow(rows)))
+}
+
+
+#' Whether the shift rule is applied to a chart
+#'
+#' @return TRUE
+#' @noRd
+shift_rule_applies.autospc_chart <- function(chart) {
+  return(TRUE)
 }
 
 

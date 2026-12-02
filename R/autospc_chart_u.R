@@ -238,6 +238,17 @@ prepare_data.autospc_chart_u <- function(chart) {
 }
 
 
+#' Whether the trend rule is applied to a chart
+#'
+#' Not applied: the limits vary with the denominator.
+#'
+#' @return FALSE
+#' @noRd
+trend_rule_applies.autospc_chart_u <- function(chart, table) {
+  return(FALSE)
+}
+
+
 #' Calculate control limits for a subset of U-chart data
 #'
 #' Centre line and standard deviation estimate from the counts and areas of

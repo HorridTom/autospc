@@ -9,12 +9,14 @@
 #' @noRd
 establish_limits <- function(chart) {
   segments <- segment_rows(chart)
+  trend_applies <- trend_rule_applies(chart, table = chart$data)
 
   analysed <- lapply(seq_along(segments), function(segment) {
     analyse_segment(
       chart = chart,
       rows = segments[[segment]],
-      last_segment = segment == length(segments)
+      last_segment = segment == length(segments),
+      trend_applies = trend_applies
     )
   })
 
@@ -78,6 +80,8 @@ establish_limits <- function(chart) {
 #' @param last_segment Whether the segment ends at the last row of the series.
 #'   Any other segment ends at a restart, so no more points can join its
 #'   final run.
+#' @param trend_applies Whether the trend rule is applied to the chart, as
+#'   `trend_rule_applies()` gives it for the whole series.
 #'
 #' @return A list: `chart`, holding the segment's analysis in `chart$history`
 #'   and `chart$result$table`, with the history's row numbers counted in the
@@ -87,9 +91,13 @@ establish_limits <- function(chart) {
 #' @noRd
 analyse_segment <- function(chart,
                             rows,
-                            last_segment) {
+                            last_segment,
+                            trend_applies) {
   if (!is.null(chart$location_periods)) {
-    return(analyse_segment_over_location_periods(chart, rows = rows))
+    return(analyse_segment_over_location_periods(chart,
+      rows = rows,
+      trend_applies = trend_applies
+    ))
   }
 
   prepared_data <- segment_data(chart, rows = rows)
@@ -103,7 +111,7 @@ analyse_segment <- function(chart,
   # Remove missing values from series for analysis
   observed_data <- compact_series(chart,
     data = prepared_data,
-    na_ends_run = chart$na_ends_run
+    na_ends_pattern = chart$na_ends_pattern
   )
 
   # set counter to one
@@ -116,7 +124,12 @@ analyse_segment <- function(chart,
     counter = counter,
     chart = chart
   )) {
-    chart$result$table <- prepared_data
+    chart$result$table <- add_rule_breaks_without_limits(prepared_data,
+      observed = observed_data,
+      rows = which(observed_rows(chart, data = prepared_data)),
+      chart = chart,
+      trend_applies = trend_applies
+    )
 
     return(list(
       chart = chart,
@@ -167,8 +180,9 @@ analyse_segment <- function(chart,
           # a new period if indicated.
 
           # Identify the next rule break to consider as a triggering rule break:
-          # Check whether counter is part way through a rule 2 break already,
-          # with at least [shift_rule_threshold] rule 2 break points following.
+          # Check whether counter is part way through a shift rule break
+          # already, with at least [shift_rule_threshold] shift rule break
+          # points following.
           if (counter_at_rule_break(
             table = limits_table,
             counter = counter,
@@ -177,37 +191,38 @@ analyse_segment <- function(chart,
           )
           ) {
             # If so, set next rule break position to the counter.
-            rule2_break_positions <- NA
-            rule2_break_position <- counter
+            shift_break_positions <- NA
+            shift_break_position <- counter
 
             chart <- record_break(chart,
               counter = counter,
-              position = rule2_break_position,
+              position = shift_break_position,
               already_at_break = TRUE,
               limits_table = limits_table
             )
           } else {
-            # If not, i.e. if either the counter is not within a rule 2 break,
-            # or it is but there are fewer than [shift_rule_threshold] points of
-            # the run following, then scan for start of next rule 2 break.
-            rule2_break_positions <- rule2_break_start_positions(
+            # If not, i.e. if either the counter is not within a shift rule
+            # break, or it is but there are fewer than [shift_rule_threshold]
+            # points of the run following, then scan for start of next shift
+            # rule break.
+            shift_break_positions <- shift_break_start_positions(
               limits_table = limits_table,
               counter = counter
             )
 
-            rule2_break_position <- rule2_break_positions[1]
+            shift_break_position <- shift_break_positions[1]
 
             chart <- record_break(chart,
               counter = counter,
-              position = rule2_break_position,
+              position = shift_break_position,
               already_at_break = FALSE,
               limits_table = limits_table
             )
           }
 
-          # [5] Check whether there are any further rule 2 breaks
-          if (is.na(rule2_break_position) |
-            rule2_break_position >= nrow(observed_data)) {
+          # [5] Check whether there are any further shift rule breaks
+          if (is.na(shift_break_position) |
+            shift_break_position >= nrow(observed_data)) {
             # [5b] If not, then there can be no more additional periods
             chart <- record_stop(chart,
               counter = counter,
@@ -224,10 +239,10 @@ analyse_segment <- function(chart,
             chart <- record_counter_move(
               chart,
               from = counter,
-              to = rule2_break_position,
+              to = shift_break_position,
               reason = "moved to shift rule break"
             )
-            counter <- rule2_break_position
+            counter <- shift_break_position
             triggering_rule_break_direction <-
               limits_table$above_or_below_cl[counter]
 
@@ -393,11 +408,11 @@ analyse_segment <- function(chart,
 
                 # Check whether:
                 # 1) no further rule breaks have been identified OR
-                # 2) counter is part way through a rule 2 break with at least
-                # [shift_rule_threshold] points of the run following
-                if (is.na(rule2_break_positions[2]) |
+                # 2) counter is part way through a shift rule break with at
+                # least [shift_rule_threshold] points of the run following
+                if (is.na(shift_break_positions[2]) |
                   all(
-                    limits_table$rule2[
+                    limits_table$shift[
                       counter:(counter + chart$shift_rule_threshold - 1)
                     ]
                   )) {
@@ -410,13 +425,14 @@ analyse_segment <- function(chart,
                   )
                   counter <- counter + 1
                 } else {
-                  # If not, move counter to the start of the next rule 2 break
+                  # If not, move counter to the start of the next shift rule
+                  # break
                   chart <- record_counter_move(chart,
                     from = counter,
-                    to = rule2_break_positions[2],
+                    to = shift_break_positions[2],
                     reason = "candidate rejected"
                   )
-                  counter <- rule2_break_positions[2]
+                  counter <- shift_break_positions[2]
                 }
               } # end of: [7b] candidate limits rejected
             } # end of: [6a] establish candidate limits
@@ -435,6 +451,11 @@ analyse_segment <- function(chart,
       chart <- record_stop(chart, counter = counter, reason = "baseline only")
     } # end of: [3] !baseline_only
 
+
+    limits_table <- add_rule_breaks_by_period(limits_table,
+      chart = chart,
+      trend_applies = trend_applies
+    )
 
     limits_table <- add_period_columns(limits_table)
 
@@ -474,11 +495,13 @@ analyse_segment <- function(chart,
 #'
 #' @param chart The chart being analysed.
 #' @param rows The rows of `chart$data` that make up the segment.
+#' @param trend_applies Whether the trend rule is applied to the chart.
 #'
 #' @return A list, as `analyse_segment()` returns it.
 #' @noRd
 analyse_segment_over_location_periods <- function(chart,
-                                                  rows) {
+                                                  rows,
+                                                  trend_applies) {
   prepared_data <- segment_data(chart, rows = rows)
   stranded_points <- sum(rows %in% gap_restarts(chart)$stranded_points)
 
@@ -488,7 +511,7 @@ analyse_segment_over_location_periods <- function(chart,
 
   observed_data <- compact_series(chart,
     data = prepared_data,
-    na_ends_run = chart$na_ends_run
+    na_ends_pattern = chart$na_ends_pattern
   )
 
   limits_table <- form_limits_over_periods(observed_data,
@@ -497,7 +520,12 @@ analyse_segment_over_location_periods <- function(chart,
   )
 
   if (!"cl" %in% names(limits_table)) {
-    chart$result$table <- prepared_data
+    chart$result$table <- add_rule_breaks_without_limits(prepared_data,
+      observed = observed_data,
+      rows = which(observed_rows(chart, data = prepared_data)),
+      chart = chart,
+      trend_applies = trend_applies
+    )
 
     return(list(
       chart = chart,
@@ -505,6 +533,11 @@ analyse_segment_over_location_periods <- function(chart,
       observed = nrow(observed_data) + stranded_points
     ))
   }
+
+  limits_table <- add_rule_breaks_by_period(limits_table,
+    chart = chart,
+    trend_applies = trend_applies
+  )
 
   limits_table <- add_period_columns(limits_table)
 

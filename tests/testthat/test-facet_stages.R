@@ -634,8 +634,9 @@ geoms_of <- function(plot) {
 
 
 point_colours_of <- function(plot) {
-  points <- ggplot2::ggplot_build(plot)$data[[which(geoms_of(plot) ==
-    "GeomPoint")]]
+  points <- dplyr::bind_rows(
+    ggplot2::ggplot_build(plot)$data[geoms_of(plot) == "GeomPoint"]
+  )
 
   return(unique(points$colour))
 }

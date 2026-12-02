@@ -1,16 +1,189 @@
-# Code to add rule break columns to a dataframe x
-# Assumes the following columns in x:
-# series : the values under analysis
-# cl     : the centre line
-# lcl    : the lower control limit
-# ucl    : the upper control limit
-
+#' Add the rule break columns
+#'
+#' One logical column per rule of the chart's rule set, named `rule<id>`:
+#' `rule1` (the point is outside the limits), the shift rule's column (the
+#' point is in a run of at least `shift_rule_threshold` points on one side of
+#' the centre line, as the algorithm finds it, or NA throughout where the
+#' shift rule is not applied to the chart), and a column for each of the set's
+#' other rules. `highlight` holds the id of the first rule the point
+#' breaks, in order of id, and NA where it breaks none. The columns
+#' `add_shift_columns()` adds are kept, apart from `shift`, which the shift
+#' rule's column replaces.
+#'
+#' @param x A table with the columns `series`, `cl`, `lcl`, `ucl` and
+#'   `sd_estimate`, and those `standard_error_at()` needs for the chart.
+#' @param chart The chart being analysed.
+#' @param trend_applies Whether the trend rule is applied to the chart, as
+#'   `trend_rule_applies()` gives it.
+#'
+#' @return `x`, with the columns added.
+#' @noRd
 add_rule_breaks <- function(x,
-                            centre_line_tolerance,
-                            shift_rule_threshold) {
-  # rule 1: the point is outside the limits
-  rule1 <- (x$series > x$ucl) | (x$series < x$lcl)
+                            chart,
+                            trend_applies) {
+  x <- add_shift_columns(x,
+    centre_line_tolerance = chart$centre_line_tolerance,
+    shift_rule_threshold = chart$shift_rule_threshold
+  )
 
+  # rule 1: the point is outside the limits
+  x[["rule1"]] <- (x$series > x$ucl) | (x$series < x$lcl)
+  x[[paste0("rule", chart$rules$shift_id)]] <- if (shift_rule_applies(chart)) {
+    x$shift
+  } else {
+    rep(NA, nrow(x))
+  }
+  x[["shift"]] <- NULL
+
+  x <- add_rule_set_columns(x,
+    rules = chart$rules$rules,
+    chart = chart,
+    trend_applies = trend_applies
+  )
+
+  x[["highlight"]] <- first_rule_broken(x, set = chart$rules)
+
+  return(x)
+}
+
+
+#' Add the rule break columns to each period of a table separately
+#'
+#' A pattern does not continue from one period into the next. The periods are
+#' separated at the rows where `break_point` is TRUE.
+#'
+#' @param limits_table The table the algorithm formed, with a `break_point`
+#'   column.
+#' @param chart The chart being analysed.
+#' @param trend_applies Whether the trend rule is applied to the chart.
+#'
+#' @return `limits_table`, with the columns `add_rule_breaks()` adds.
+#' @noRd
+add_rule_breaks_by_period <- function(limits_table,
+                                      chart,
+                                      trend_applies) {
+  if (nrow(limits_table) == 0L) {
+    return(add_rule_breaks(limits_table,
+      chart = chart,
+      trend_applies = trend_applies
+    ))
+  }
+
+  period <- cumsum(dplyr::coalesce(limits_table$break_point, FALSE))
+
+  tables <- lapply(
+    split(seq_len(nrow(limits_table)), period),
+    function(rows) {
+      add_rule_breaks(dplyr::slice(limits_table, rows),
+        chart = chart,
+        trend_applies = trend_applies
+      )
+    }
+  )
+
+  return(dplyr::bind_rows(tables))
+}
+
+
+#' Add the columns of the rules that need no limits
+#'
+#' For a segment too short to form a period: the trend and alternating rules
+#' are looked for over the points that hold an observation, and every other
+#' rule is left out. `highlight` holds the id of the first of those rules the
+#' point breaks.
+#'
+#' @param table The segment's rows of the prepared series.
+#' @param observed The segment's rows that hold an observation, with
+#'   `run_break`, as `compact_series()` gives them.
+#' @param rows Which rows of `table` are in `observed`.
+#' @param chart The chart being analysed.
+#' @param trend_applies Whether the trend rule is applied to the chart.
+#'
+#' @return `table`, with a column for each trend and alternating rule of the
+#'   chart's rule set, and `highlight`.
+#' @noRd
+add_rule_breaks_without_limits <- function(table,
+                                           observed,
+                                           rows,
+                                           chart,
+                                           trend_applies) {
+  direction_rules <- Filter(
+    function(rule) rule$kind %in% c("trend", "alternating"),
+    chart$rules$rules
+  )
+
+  if (length(direction_rules) == 0L) {
+    return(table)
+  }
+
+  marked <- add_rule_set_columns(
+    observed %>%
+      dplyr::mutate(
+        cl = NA_real_,
+        sd_estimate = NA_real_,
+        above_or_below_cl = NA_integer_
+      ),
+    rules = direction_rules,
+    chart = chart,
+    trend_applies = trend_applies
+  )
+
+  for (rule in direction_rules) {
+    column <- paste0("rule", rule$id)
+    table[[column]] <- rep(NA, nrow(table))
+    table[[column]][rows] <- marked[[column]]
+  }
+
+  table[["highlight"]] <- first_rule_broken(table, set = chart$rules)
+
+  return(table)
+}
+
+
+#' The id of the first rule each point breaks
+#'
+#' @param table A table holding a `rule<id>` column for some or all of the
+#'   rules of `set`.
+#' @param set An `autospc_rule_set`.
+#'
+#' @return integer, one value per row: the lowest id among the rules the point
+#'   breaks, NA where it breaks none
+#' @noRd
+first_rule_broken <- function(table,
+                              set) {
+  highlight <- rep(NA_integer_, nrow(table))
+
+  for (id in rev(rule_set_table(set)$id)) {
+    broken <- table[[paste0("rule", id)]]
+
+    if (!is.null(broken)) {
+      highlight[which(broken)] <- id
+    }
+  }
+
+  return(highlight)
+}
+
+
+#' Add the columns the algorithm uses to find shifts
+#'
+#' `above_or_below_cl` (which side of the centre line each point is),
+#' `run_start` (whether the point is the first of a run on one side of the
+#' centre line) and `shift` (whether the point is in a run of at least
+#' `shift_rule_threshold` points on one side of the centre line).
+#'
+#' @param x A table with the columns `series` and `cl`, and optionally
+#'   `run_break`.
+#' @param centre_line_tolerance The distance from the centre line within which
+#'   a point is taken to be on it.
+#' @param shift_rule_threshold The number of points a run needs to break the
+#'   shift rule.
+#'
+#' @return `x`, with the columns added.
+#' @noRd
+add_shift_columns <- function(x,
+                              centre_line_tolerance,
+                              shift_rule_threshold) {
   # which side of the centre line each point is: 1 above, -1 below, 0 on it
   # (within centre_line_tolerance), NA where it cannot be compared
   difference <- x$series - x$cl
@@ -18,38 +191,39 @@ add_rule_breaks <- function(x,
   side[which(difference %<<% -centre_line_tolerance)] <- -1L
   side[which(difference %>>% centre_line_tolerance)] <- 1L
   side[which(abs(difference) %<=% centre_line_tolerance)] <- 0L
-  x[["rule1"]] <- rule1
   x[["above_or_below_cl"]] <- side
 
-  x <- add_rule_two(x, shift_rule_threshold = shift_rule_threshold)
+  x <- add_run_columns(x, shift_rule_threshold = shift_rule_threshold)
 
-  # a point on the centre line is not marked as a rule 2 break
-  rule2 <- x$rule2
-  on_cl <- rule2 & side == 0L
-  rule2[which(on_cl)] <- FALSE
-  rule2[is.na(on_cl)] <- NA
-  x[["rule2"]] <- rule2
+  # a point on the centre line is not part of a shift
+  shift <- x$shift
+  on_cl <- shift & side == 0L
+  shift[which(on_cl)] <- FALSE
+  shift[is.na(on_cl)] <- NA
+  x[["shift"]] <- shift
 
-  # rule 2 takes precedence over rule 1 in the highlight
-  highlight <- rep("None", length(rule1))
-  highlight[which(rule1)] <- "Rule 1"
-  highlight[which(rule2)] <- "Rule 2"
-  x[["highlight"]] <- highlight
-
-  # put above_or_below_cl immediately after rule2
-  others <- setdiff(names(x), "above_or_below_cl")
-  before <- seq_len(match("rule2", others))
-  x <- x[c(others[before], "above_or_below_cl", others[-before])]
+  return(x)
 }
 
-add_rule_two <- function(table, shift_rule_threshold) {
+
+#' Add `run_start` and the run length test
+#'
+#' @param table A table with the column `above_or_below_cl`, and optionally
+#'   `run_break`.
+#' @param shift_rule_threshold The number of points a run needs to break the
+#'   shift rule.
+#'
+#' @return `table`, with `run_start` and `shift` added. `shift` is TRUE for
+#'   every point of a run of at least `shift_rule_threshold` points.
+#' @noRd
+add_run_columns <- function(table, shift_rule_threshold) {
   # which side of the centre line each point is: 1 above, -1 below, 0 on it
   # (within centre_line_tolerance), NA where there is no point or no centre
   # line to compare it with
   side <- unlist(table$above_or_below_cl)
 
   if (length(side) == 0L) {
-    table$rule2 <- logical(0)
+    table$shift <- logical(0)
     table$run_start <- logical(0)
 
     return(table)
@@ -61,7 +235,7 @@ add_rule_two <- function(table, shift_rule_threshold) {
   counts <- !is.na(side) & side != 0L
 
   # a run does not continue into a point with no side, nor into the point after
-  # a gap where na_ends_run asked for that
+  # a gap where na_ends_pattern asked for that
   barrier <- is.na(side)
 
   if ("run_break" %in% names(table)) {
@@ -84,7 +258,7 @@ add_rule_two <- function(table, shift_rule_threshold) {
   in_a_run <- run > 0L
   length_of_run[in_a_run] <- run_lengths[run[in_a_run]]
 
-  table$rule2 <- length_of_run >= shift_rule_threshold
+  table$shift <- length_of_run >= shift_rule_threshold
 
   table
 }

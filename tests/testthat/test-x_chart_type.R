@@ -66,7 +66,9 @@ test_that("the caption names the shift rule threshold the chart was analysed wit
     shift_rule_threshold = 6L
   )$labels$caption
 
-  expect_match(caption, "Six or more consecutive points", fixed = TRUE)
+  expect_match(caption, "6 in a row on one side of the centre line",
+    fixed = TRUE
+  )
 })
 
 

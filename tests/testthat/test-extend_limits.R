@@ -205,10 +205,11 @@ test_that("the extension rows carry limits and no observation", {
   # and breaks no rule
   expect_equal(extension$above_or_below_cl, c(0, 0))
   expect_false(any(extension$run_start))
-  expect_false(any(extension$rule1))
-  expect_false(any(extension$rule2))
+  for (column in c("rule1", "rule2")) {
+    expect_identical(extension[[column]], c(FALSE, FALSE), info = column)
+  }
   expect_false(any(extension$break_point))
-  expect_identical(extension$highlight, c("None", "None"))
+  expect_identical(extension$highlight, c(NA_integer_, NA_integer_))
 })
 
 

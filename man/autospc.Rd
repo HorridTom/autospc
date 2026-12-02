@@ -14,7 +14,7 @@ autospc(
   chart_type = NULL,
   period_min = 21L,
   baseline_length = NULL,
-  shift_rule_threshold = 8L,
+  shift_rule_threshold = NULL,
   baseline_only = FALSE,
   establish_every_shift = FALSE,
   no_regrets = TRUE,
@@ -22,12 +22,14 @@ autospc(
   force_restart_at = NULL,
   prevent_establishment_in = NULL,
   restart_after_gap = NULL,
-  dispersion_chart_establishment = c("independent", "forced", "shared"),
-  na_ends_run = TRUE,
+  dispersion_chart_establishment = c("forced", "independent", "shared"),
+  na_ends_pattern = TRUE,
   max_exclusions = 0L,
   highlight_exclusions = TRUE,
   mr_screen_max_loops = 1L,
   centre_line_tolerance = 0,
+  rules = NULL,
+  dispersion_rules = NULL,
   floating_median = c("no", "yes", "auto"),
   floating_median_n = 12L,
   plot_chart = TRUE,
@@ -46,8 +48,7 @@ autospc(
   x_pad_end = NULL,
   extend_limits_to = NULL,
   display_window = NULL,
-  r1_col = "orange",
-  r2_col = "steelblue3",
+  chart_palette = NULL,
   floating_median_style = list(colour = "firebrick3", linetype = "longdash", linewidth =
     0.75),
   floating_median_labels = c("last", "all", "gaps", "none"),
@@ -61,7 +62,10 @@ autospc(
   upper_annotation_sf = NULL,
   lower_annotation_sf = NULL,
   annotation_arrows = FALSE,
-  annotation_arrow_curve = 0.3
+  annotation_arrow_curve = 0.3,
+  na_ends_run = deprecated(),
+  r1_col = deprecated(),
+  r2_col = deprecated()
 )
 }
 \arguments{
@@ -131,7 +135,12 @@ points needed to form limits. A value given as a decimal is truncated to a
 whole number.}
 
 \item{shift_rule_threshold}{The minimum number of consecutive points above or
-below the centre line constituting a shift (or "rule 2") break.}
+below the centre line constituting a shift rule break. The algorithm uses it
+to find shifts, and the highlighted shifts are the same shifts. \code{NULL}, the
+default, means 8 where \code{rules} is \code{NULL}, and otherwise the shift length of
+the rule set: 8 for "provost_murray" and "western_electric", 9 for
+"nelson". Giving a rule set and a value other than its shift length gives a
+warning of class \code{autospc_shift_rule_mismatch_warning}.}
 
 \item{baseline_only}{Boolean - if TRUE, do not re-establish control limits,
 instead extend the limits calculated from the first calculation period.}
@@ -179,12 +188,12 @@ at the start or end of the series are ignored.}
 
 \item{dispersion_chart_establishment}{How the dispersion chart of a pair (the
 MR chart of "XMR", the S chart of "XbarS") establishes its limits:
+"forced" (the default) - the dispersion chart uses the location chart's
+calculation periods, so its limits change where the location chart's do, and
+in a period where it has fewer points with a value than the location chart,
+its limits are calculated from fewer than \code{period_min} points;
 "independent" - the algorithm runs on the dispersion chart separately from
 the location chart, so the two charts' limits can change at different points;
-"forced" - the dispersion chart uses the location chart's calculation
-periods, so its limits change where the location chart's do, and in a period
-where it has fewer points with a value than the location chart, its limits
-are calculated from fewer than \code{period_min} points;
 "shared" - each calculation period is extended until both charts have at
 least \code{period_min} points with a value in it, and both charts use these
 periods, so the location chart's limits can differ from those it has with
@@ -196,16 +205,17 @@ Parameters that control how centre line and control limits are established
 for each period, and details of how SPC rules are applied
 }}
 
-\item{na_ends_run}{Boolean determining whether a missing point starts a new
-run, for the purpose of the shift rule. TRUE minimises the risk of a false
-positive shift rule break arising from missing data; FALSE minimises the risk
-of a false negative.}
+\item{na_ends_pattern}{Boolean determining whether a missing point starts a
+new run, for the purpose of the shift rule. TRUE minimises the risk of a
+false positive shift rule break arising from missing data; FALSE minimises
+the risk of a false negative.}
 
 \item{max_exclusions}{The maximum number of extreme points to exclude from
 limit calculations. The default, 0, excludes none.}
 
-\item{highlight_exclusions}{Boolean signifying whether excluded points are
-greyed out.}
+\item{highlight_exclusions}{Boolean signifying whether points excluded from
+the limits calculation are drawn with an outline, in the colour
+\code{chart_palette} gives as \code{excluded}.}
 
 \item{mr_screen_max_loops}{Integer or Inf specifying maximum number of times
 to recursively ignore moving ranges above the upper range limit when
@@ -217,6 +227,29 @@ not affect the calculation of the upper range limit on the mr chart.}
 \item{centre_line_tolerance}{Minimum difference between a point's vertical
 position and the centre line to count as "on the centre line" for the
 purposes of shift rule breaks}
+
+\item{rules}{The rules for highlighting rule breaks. \code{NULL}, the default,
+highlights rule 1, a point outside the limits, and rule 2, the shift rule.
+Otherwise the name of a rule set, "provost_murray", "western_electric" or
+"nelson", or a rule set made by \code{\link[=rule_set]{rule_set()}}. Every rule set has rule 1 and
+the shift rule; the set gives the shift rule's id and length, and its other
+rules. The returned table has a logical column \verb{rule<id>} for each rule, and
+\code{highlight} holds the id of the first rule each point breaks. A rule set
+also gives the default of \code{shift_rule_threshold}, so it can change where the
+algorithm re-establishes the limits.}
+
+\item{dispersion_rules}{The rules for the dispersion chart of a pair (the MR
+chart of "XMR" or the S chart of "XbarS"): \code{NULL}, the name of a rule set or
+a rule set made by \code{\link[=rule_set]{rule_set()}}, as for \code{rules}. The dispersion chart always
+has rule 1, and the shift rule with the id and length \code{rules} gives it; an MR
+chart applies the shift rule only where \code{dispersion_chart_establishment} is
+"independent". \code{NULL}, the default, adds no other rules to an MR chart, and
+all of \code{rules}' other rules to an S chart. A rule set given adds its rules
+other than rule 1 and its own shift rule. A rule that has the shift rule's id
+in \code{rules}, or the id of a different rule in \code{rules}, is an error, because
+the two charts share colour scheme and legend. Ignored, with a warning, for a
+chart type that is not a pair. The returned table has the dispersion chart's
+rule columns and \code{highlight}, prefixed \code{mr_} or \code{s_}.}
 
 \item{floating_median}{Whether to add a floating median line to the chart,
 calculated based on the final floating_median_n data points on the chart:
@@ -297,10 +330,16 @@ is still set from the whole series, and \code{override_y_lim} is checked against
 the points in the range. The floating median is drawn only when the range
 reaches the end of the data.}
 
-\item{r1_col}{Highlight colour for breaks of rule 1 (points outside the
-control limits)}
-
-\item{r2_col}{Highlight colour for breaks of rule 2 (shifts)}
+\item{chart_palette}{The colours of the points, as a character vector
+named \verb{rule<id>} for each rule's colour, and \code{excluded} for the outline of
+an excluded point. The colours given take the place of the defaults of the
+same name, so one colour can be changed alone. \code{NULL}, the default, uses
+the defaults: \code{rule1} "orange", \code{rule2} "steelblue3", \code{rule3} "#009E73",
+\code{rule4} "#D55E00", \code{rule5} "#CC79A7", \code{rule6} "#882255", \code{rule7} "#000080",
+\code{rule8} "#6A3D9A" and \code{excluded} "grey55". A rule with a higher id takes a
+colour from \code{\link[grDevices:palettes]{grDevices::hcl.colors()}}. A colour belongs to a rule's id, so
+under Western Electric's set, whose shift rule is rule 4, the shift is drawn
+in \code{rule4}'s colour.}
 
 \item{floating_median_style}{A list setting how the floating median is
 drawn, with any of the elements \code{colour}, \code{linetype} and \code{linewidth}.
@@ -349,6 +388,16 @@ negative limit is multiplied by \code{2 - lower_annotation_sf}.}
 connecting centre line labels to the centre line they refer to}
 
 \item{annotation_arrow_curve}{Numeric curvature of the annotation arrows}
+
+\item{na_ends_run}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{na_ends_pattern}
+instead. It will be removed in autospc 0.5.0.}
+
+\item{r1_col}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{chart_palette}
+instead, naming the colour \code{rule1}. It will be removed in autospc 0.5.0.}
+
+\item{r2_col}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{chart_palette}
+instead, naming the colour after the shift rule's id, \code{rule2} unless the
+rule set gives another. It will be removed in autospc 0.5.0.}
 }
 \value{
 With \code{plot_chart = TRUE} (the default), an \code{autospc_plot}: a ggplot
@@ -398,6 +447,16 @@ autospc(
   y = att_all,
   max_exclusions = 3L,
   shift_rule_threshold = 7
+)
+
+# highlighting Provost and Murray's five rules
+autospc(
+  ed_attendances_monthly,
+  chart_type = "C'",
+  x = month_start,
+  y = att_all,
+  max_exclusions = 3L,
+  rules = "provost_murray"
 )
 
 }

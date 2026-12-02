@@ -54,6 +54,27 @@ facet_stages <- function(data,
     envir = caller
   )
 
+  if ("na_ends_run" %in% names(given)) {
+    lifecycle::deprecate_warn(
+      when = "0.4.0",
+      what = "facet_stages(na_ends_run)",
+      with = "facet_stages(na_ends_pattern)",
+      details = "na_ends_run will be removed in autospc 0.5.0."
+    )
+
+    if (!"na_ends_pattern" %in% names(given)) {
+      given$na_ends_pattern <- given$na_ends_run
+    }
+    given$na_ends_run <- NULL
+  }
+
+  deprecated_colours <- list(
+    r1_col = deprecated_colour(given$r1_col, "r1_col", caller = "facet_stages"),
+    r2_col = deprecated_colour(given$r2_col, "r2_col", caller = "facet_stages")
+  )
+  given$r1_col <- NULL
+  given$r2_col <- NULL
+
   arguments <- autospc_argument_values(given)
 
   arguments <- validate_argument_values(arguments)
@@ -67,13 +88,31 @@ facet_stages <- function(data,
 
   arguments <- validate_algorithm_parameters(arguments)
 
+  arguments <- resolve_shift_rule_threshold(arguments)
+
+  # Assigned as single-element lists so that a NULL sets the element rather
+  # than deleting it.
+  arguments["dispersion_rules"] <- list(match_dispersion_rules(
+    arguments$dispersion_rules,
+    rules = arguments$rules
+  ))
+
+  arguments["chart_palette"] <- list(palette_with_deprecated_colours(
+    arguments$chart_palette,
+    r1_col = deprecated_colours$r1_col,
+    r2_col = deprecated_colours$r2_col,
+    shift_id = arguments$rules$shift_id
+  ))
+
   chart_args <- arguments[autospc_chart_parameters()]
   visualisation_params <- arguments[visualisation_param_names()]
 
   validate_chart_type(arguments$chart_type)
 
-  if ("dispersion_chart_establishment" %in% names(given)) {
-    warn_dispersion_chart_establishment_ignored(arguments$chart_type)
+  for (name in c("dispersion_chart_establishment", "dispersion_rules")) {
+    if (name %in% names(given)) {
+      warn_pair_argument_ignored(name, arguments$chart_type)
+    }
   }
 
   # facet_stages() draws no pairs, so a pair is faceted as its location chart.
@@ -142,6 +181,7 @@ facet_stages <- function(data,
         y = "y",
         n = "n",
         s = "s",
+        dispersion_rules = arguments$dispersion_rules,
         !!!chart_args
       )
 

@@ -60,7 +60,12 @@
 #' points needed to form limits. A value given as a decimal is truncated to a
 #' whole number.
 #' @param shift_rule_threshold The minimum number of consecutive points above or
-#' below the centre line constituting a shift (or "rule 2") break.
+#' below the centre line constituting a shift rule break. The algorithm uses it
+#' to find shifts, and the highlighted shifts are the same shifts. `NULL`, the
+#' default, means 8 where `rules` is `NULL`, and otherwise the shift length of
+#' the rule set: 8 for "provost_murray" and "western_electric", 9 for
+#' "nelson". Giving a rule set and a value other than its shift length gives a
+#' warning of class `autospc_shift_rule_mismatch_warning`.
 #' @param baseline_only Boolean - if TRUE, do not re-establish control limits,
 #' instead extend the limits calculated from the first calculation period.
 #' @param establish_every_shift Boolean - whether to bypass the Stable Shift
@@ -100,12 +105,12 @@
 #' at the start or end of the series are ignored.
 #' @param dispersion_chart_establishment How the dispersion chart of a pair (the
 #' MR chart of "XMR", the S chart of "XbarS") establishes its limits:
+#' "forced" (the default) - the dispersion chart uses the location chart's
+#' calculation periods, so its limits change where the location chart's do, and
+#' in a period where it has fewer points with a value than the location chart,
+#' its limits are calculated from fewer than `period_min` points;
 #' "independent" - the algorithm runs on the dispersion chart separately from
 #' the location chart, so the two charts' limits can change at different points;
-#' "forced" - the dispersion chart uses the location chart's calculation
-#' periods, so its limits change where the location chart's do, and in a period
-#' where it has fewer points with a value than the location chart, its limits
-#' are calculated from fewer than `period_min` points;
 #' "shared" - each calculation period is extended until both charts have at
 #' least `period_min` points with a value in it, and both charts use these
 #' periods, so the location chart's limits can differ from those it has with
@@ -115,14 +120,15 @@
 #' ## SPC Parameters
 #' Parameters that control how centre line and control limits are established
 #' for each period, and details of how SPC rules are applied
-#' @param na_ends_run Boolean determining whether a missing point starts a new
-#' run, for the purpose of the shift rule. TRUE minimises the risk of a false
-#' positive shift rule break arising from missing data; FALSE minimises the risk
-#' of a false negative.
+#' @param na_ends_pattern Boolean determining whether a missing point starts a
+#' new run, for the purpose of the shift rule. TRUE minimises the risk of a
+#' false positive shift rule break arising from missing data; FALSE minimises
+#' the risk of a false negative.
 #' @param max_exclusions The maximum number of extreme points to exclude from
 #' limit calculations. The default, 0, excludes none.
-#' @param highlight_exclusions Boolean signifying whether excluded points are
-#' greyed out.
+#' @param highlight_exclusions Boolean signifying whether points excluded from
+#' the limits calculation are drawn with an outline, in the colour
+#' `chart_palette` gives as `excluded`.
 #' @param mr_screen_max_loops Integer or Inf specifying maximum number of times
 #' to recursively ignore moving ranges above the upper range limit when
 #' estimating a standard deviation from them: the moving ranges of the data for
@@ -132,6 +138,27 @@
 #' @param centre_line_tolerance Minimum difference between a point's vertical
 #' position and the centre line to count as "on the centre line" for the
 #' purposes of shift rule breaks
+#' @param rules The rules for highlighting rule breaks. `NULL`, the default,
+#' highlights rule 1, a point outside the limits, and rule 2, the shift rule.
+#' Otherwise the name of a rule set, "provost_murray", "western_electric" or
+#' "nelson", or a rule set made by [rule_set()]. Every rule set has rule 1 and
+#' the shift rule; the set gives the shift rule's id and length, and its other
+#' rules. The returned table has a logical column `rule<id>` for each rule, and
+#' `highlight` holds the id of the first rule each point breaks. A rule set
+#' also gives the default of `shift_rule_threshold`, so it can change where the
+#' algorithm re-establishes the limits.
+#' @param dispersion_rules The rules for the dispersion chart of a pair (the MR
+#' chart of "XMR" or the S chart of "XbarS"): `NULL`, the name of a rule set or
+#' a rule set made by [rule_set()], as for `rules`. The dispersion chart always
+#' has rule 1, and the shift rule with the id and length `rules` gives it; an MR
+#' chart applies the shift rule only where `dispersion_chart_establishment` is
+#' "independent". `NULL`, the default, adds no other rules to an MR chart, and
+#' all of `rules`' other rules to an S chart. A rule set given adds its rules
+#' other than rule 1 and its own shift rule. A rule that has the shift rule's id
+#' in `rules`, or the id of a different rule in `rules`, is an error, because
+#' the two charts share colour scheme and legend. Ignored, with a warning, for a
+#' chart type that is not a pair. The returned table has the dispersion chart's
+#' rule columns and `highlight`, prefixed `mr_` or `s_`.
 #' @param floating_median Whether to add a floating median line to the chart,
 #' calculated based on the final floating_median_n data points on the chart:
 #' "no" - do not display a floating median,
@@ -191,9 +218,16 @@
 #' is still set from the whole series, and `override_y_lim` is checked against
 #' the points in the range. The floating median is drawn only when the range
 #' reaches the end of the data.
-#' @param r1_col Highlight colour for breaks of rule 1 (points outside the
-#' control limits)
-#' @param r2_col Highlight colour for breaks of rule 2 (shifts)
+#' @param chart_palette The colours of the points, as a character vector
+#' named `rule<id>` for each rule's colour, and `excluded` for the outline of
+#' an excluded point. The colours given take the place of the defaults of the
+#' same name, so one colour can be changed alone. `NULL`, the default, uses
+#' the defaults: `rule1` "orange", `rule2` "steelblue3", `rule3` "#009E73",
+#' `rule4` "#D55E00", `rule5` "#CC79A7", `rule6` "#882255", `rule7` "#000080",
+#' `rule8` "#6A3D9A" and `excluded` "grey55". A rule with a higher id takes a
+#' colour from [grDevices::hcl.colors()]. A colour belongs to a rule's id, so
+#' under Western Electric's set, whose shift rule is rule 4, the shift is drawn
+#' in `rule4`'s colour.
 #' @param floating_median_style A list setting how the floating median is
 #' drawn, with any of the elements `colour`, `linetype` and `linewidth`.
 #' Elements not given take their defaults: `"firebrick3"`, `"longdash"` and
@@ -229,6 +263,13 @@
 #' @param annotation_arrows Boolean specifying whether or not to display arrows
 #' connecting centre line labels to the centre line they refer to
 #' @param annotation_arrow_curve Numeric curvature of the annotation arrows
+#' @param na_ends_run `r lifecycle::badge("deprecated")` Use `na_ends_pattern`
+#' instead. It will be removed in autospc 0.5.0.
+#' @param r1_col `r lifecycle::badge("deprecated")` Use `chart_palette`
+#' instead, naming the colour `rule1`. It will be removed in autospc 0.5.0.
+#' @param r2_col `r lifecycle::badge("deprecated")` Use `chart_palette`
+#' instead, naming the colour after the shift rule's id, `rule2` unless the
+#' rule set gives another. It will be removed in autospc 0.5.0.
 #'
 #' @return With `plot_chart = TRUE` (the default), an `autospc_plot`: a ggplot
 #' of the chart, or of the pair for `chart_type = "XMR"` or `"XbarS"`, which
@@ -274,6 +315,16 @@
 #'   shift_rule_threshold = 7
 #' )
 #'
+#' # highlighting Provost and Murray's five rules
+#' autospc(
+#'   ed_attendances_monthly,
+#'   chart_type = "C'",
+#'   x = month_start,
+#'   y = att_all,
+#'   max_exclusions = 3L,
+#'   rules = "provost_murray"
+#' )
+#'
 #' @export
 autospc <- function(data,
                     x,
@@ -285,7 +336,7 @@ autospc <- function(data,
                     ## Algorithm Parameters
                     period_min = 21L,
                     baseline_length = NULL,
-                    shift_rule_threshold = 8L,
+                    shift_rule_threshold = NULL,
                     baseline_only = FALSE,
                     establish_every_shift = FALSE,
                     no_regrets = TRUE,
@@ -294,14 +345,16 @@ autospc <- function(data,
                     prevent_establishment_in = NULL,
                     restart_after_gap = NULL,
                     dispersion_chart_establishment = c(
-                      "independent", "forced", "shared"
+                      "forced", "independent", "shared"
                     ),
                     ## SPC Parameters
-                    na_ends_run = TRUE,
+                    na_ends_pattern = TRUE,
                     max_exclusions = 0L,
                     highlight_exclusions = TRUE,
                     mr_screen_max_loops = 1L,
                     centre_line_tolerance = 0,
+                    rules = NULL,
+                    dispersion_rules = NULL,
                     floating_median = c("no", "yes", "auto"),
                     floating_median_n = 12L,
                     ## Output Type
@@ -322,8 +375,7 @@ autospc <- function(data,
                     x_pad_end = NULL,
                     extend_limits_to = NULL,
                     display_window = NULL,
-                    r1_col = "orange",
-                    r2_col = "steelblue3",
+                    chart_palette = NULL,
                     floating_median_style = list(
                       colour = "firebrick3",
                       linetype = "longdash",
@@ -340,7 +392,26 @@ autospc <- function(data,
                     upper_annotation_sf = NULL,
                     lower_annotation_sf = NULL,
                     annotation_arrows = FALSE,
-                    annotation_arrow_curve = 0.3) {
+                    annotation_arrow_curve = 0.3,
+                    na_ends_run = deprecated(),
+                    r1_col = deprecated(),
+                    r2_col = deprecated()) {
+  r1_col <- deprecated_colour(r1_col, "r1_col", caller = "autospc")
+  r2_col <- deprecated_colour(r2_col, "r2_col", caller = "autospc")
+
+  if (lifecycle::is_present(na_ends_run)) {
+    lifecycle::deprecate_warn(
+      when = "0.4.0",
+      what = "autospc(na_ends_run)",
+      with = "autospc(na_ends_pattern)",
+      details = "na_ends_run will be removed in autospc 0.5.0."
+    )
+
+    if (missing(na_ends_pattern)) {
+      na_ends_pattern <- na_ends_run
+    }
+  }
+
   x_name <- resolve_column_name(rlang::enquo(x), fallback = "x")
   y_name <- resolve_column_name(rlang::enquo(y), fallback = "y")
   n_name <- resolve_column_name(rlang::enquo(n), fallback = "n")
@@ -371,6 +442,22 @@ autospc <- function(data,
 
   arguments <- validate_algorithm_parameters(arguments)
 
+  arguments <- resolve_shift_rule_threshold(arguments)
+
+  # Assigned as single-element lists so that a NULL sets the element rather
+  # than deleting it.
+  arguments["dispersion_rules"] <- list(match_dispersion_rules(
+    arguments$dispersion_rules,
+    rules = arguments$rules
+  ))
+
+  arguments["chart_palette"] <- list(palette_with_deprecated_colours(
+    arguments$chart_palette,
+    r1_col = r1_col,
+    r2_col = r2_col,
+    shift_id = arguments$rules$shift_id
+  ))
+
   # The validated analysis parameters
   chart_args <- arguments[autospc_chart_parameters()]
 
@@ -380,7 +467,11 @@ autospc <- function(data,
   validate_chart_type(chart_type)
 
   if (!missing(dispersion_chart_establishment)) {
-    warn_dispersion_chart_establishment_ignored(chart_type)
+    warn_pair_argument_ignored("dispersion_chart_establishment", chart_type)
+  }
+
+  if (!missing(dispersion_rules)) {
+    warn_pair_argument_ignored("dispersion_rules", chart_type)
   }
 
   # Build the chart objects: one chart, or a pair.
@@ -391,6 +482,7 @@ autospc <- function(data,
     y = y_name,
     n = n_name,
     s = s_name,
+    dispersion_rules = arguments$dispersion_rules,
     !!!chart_args
   )
 

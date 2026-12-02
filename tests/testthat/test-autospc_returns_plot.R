@@ -55,7 +55,7 @@ test_that("the chart it carries has been analysed, not just built", {
 
 
 test_that("the returned plot carries the presentation parameters", {
-  plot <- run_returns(point_size = 4, r1_col = "red")
+  plot <- run_returns(point_size = 4, chart_palette = c(rule1 = "red"))
 
   expect_identical(
     autospc_plot_visualisation_params(plot, parameter = "point_size"),
@@ -64,9 +64,9 @@ test_that("the returned plot carries the presentation parameters", {
 
   expect_identical(
     autospc_plot_visualisation_params(plot,
-      parameter = "r1_col"
+      parameter = "chart_palette"
     ),
-    "red"
+    c(rule1 = "red")
   )
 })
 

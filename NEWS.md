@@ -1,3 +1,153 @@
+# autospc 0.3.0.9001
+
+## Lifecycle changes
+
+### Breaking changes
+
+#### Defaults that change results
+
+* **The default of `dispersion_chart_establishment` is now "forced"** (#160),
+  for both XMR and XbarS. The dispersion chart (the MR chart or the S chart)
+  now takes the location chart's calculation periods, so its limits change
+  where the location chart's do, rather than the algorithm running on it
+  separately. The dispersion chart's limits change wherever they were
+  re-established at different points from the location chart's, and a
+  dispersion chart with too few points of its own to form a period now has
+  limits wherever the location chart has a period. The location chart is
+  unaffected. Set `dispersion_chart_establishment = "independent"` to keep the
+  results of 0.3.0.
+
+* **The default of `shift_rule_threshold` is now `NULL`**, with the threshold
+  taken from the shift rule from the rule set specified in `rules` by default.
+  The effective default threshold is 8, the value used when `rules` is left at
+  its default NULL (#160). So choosing a different rule set can change where the
+  algorithm re-establishes the limits: `rules = "nelson"` uses a shift of 9.
+  Giving both a rule set and a `shift_rule_threshold` other than its shift
+  length warns, with class `autospc_shift_rule_mismatch_warning`.
+
+#### The table `plot_chart = FALSE` returns
+
+* **The rule columns now come after `run_start` and `above_or_below_cl`**
+  (#160). By default they are `rule1` and `rule2`, as before. With a rule set
+  given by `rules` there is one logical column per rule, named `rule<id>` and
+  following the set's numbering, so `rule2` is not always the shift.
+
+* **`highlight` holds the id of the first rule a point breaks, as an integer,
+  and `NA` where it breaks none**, in place of "Rule 1", "Rule 2" and "None"
+  (#160).
+
+* **A point outside the limits that is also part of a shift is highlighted as
+  rule 1**, where it was highlighted as rule 2 (#160). The highlight is the
+  first rule broken in order of id, and rule 1 comes first in every rule set.
+
+* With a rule set that has a trend or alternating rule, those rules are
+  looked for in a series too short to form a period, since they need no limits
+  (#160).
+
+* **The result table of a chart pair has the dispersion chart's rule columns and
+  `highlight`**, at the end, prefixed `mr_` for an XMR pair and `s_` for an
+  XbarS pair. For example: `mr_rule1`, `mr_rule2` and `mr_highlight` (#160).
+
+* **The MR chart of an XMR pair applies the shift rule only where
+  `dispersion_chart_establishment` is "independent"** (#160). Under "forced",
+  now the default, and "shared", the MR chart's periods come from the X chart,
+  so a shift on it would never re-establish its limits: `mr_rule2` is `NA`
+  throughout, no shift is highlighted on the MR chart, and the floating median
+  "auto" draws no median there.
+
+#### Changes to the drawing
+
+* **A point outside the limits that is part of a shift takes the colour of
+  rule 1** (#160), where it took the colour of rule 2.
+
+* **Excluded points are marked with a grey outline.** (#160, #312), previously
+  they were drawn grey. They are the same overall size as every other point. The
+  legend key "Excluded from limits calculation" shows the grey outline round a
+  white centre.
+
+* **The legend shows each rule's label**, for example "Outside limits" and
+  "Shift" in place of "Rule 1" and "Rule 2", and shows every rule applied to at
+  least one point, whether or not any point breaks it (#160).
+
+* **The caption is written from the rule set** (#160). For a set with a name
+  it names the set, for example "Rules: Provost and Murray"; otherwise it
+  lists each rule, so the default caption reads "Rule 1: 1 point outside the
+  limits" and "Rule 2: 8 in a row on one side of the centre line". It says
+  where the shift length is not the set's own, and which rules were applied
+  to no point, for example "Rule 3 (Trend) not applied: the limits vary".
+
+* A series too short to form a period draws the breaks of any trend or
+  alternating rule in their colours, with a legend (#160).
+
+#### The candidate tables
+
+* The tables kept with `keep_candidate_tables = TRUE` hold the columns the
+  algorithm uses to find shifts: `shift` (whether the point is in a run of at
+  least `shift_rule_threshold` points on one side of the centre line),
+  `run_start` and `above_or_below_cl`, in place of `rule1`, `rule2` and
+  `highlight` (#160).
+
+### Deprecations
+
+* **`na_ends_run` is renamed `na_ends_pattern`**, in `autospc()` and
+  `facet_stages()` (#160). `na_ends_run` still works, with a warning, and will
+  be removed in 0.5.0. Where both are given, `na_ends_pattern` is used.
+
+* **`r1_col` and `r2_col` are deprecated in favour of `chart_palette`**, in
+  `autospc()` and `facet_stages()` (#160). They still work, with a warning,
+  and will be removed in 0.5.0: `r1_col` gives rule 1's colour and `r2_col`
+  the shift rule's, whatever its id. Where `chart_palette` names the same
+  rule, its colour is used.
+
+## New features
+
+* **Rule sets: `rule_set()`, `zone_rule()`, `trend_rule()` and
+  `alternating_rule()`** (#160). `rule_set()` gives one of three named sets of
+  rules for highlighting rule breaks - "provost_murray", "western_electric" and
+  "nelson", each numbered as its source numbers it - or builds a set of your
+  own from rules made by the other three functions. A zone rule is broken
+  where `k` of `m` consecutive points lie in a zone measured in standard
+  deviations from the centre line; a trend rule where `k` consecutive points
+  each rise, or each fall; an alternating rule where they go up and down in
+  turn.
+  Every set also has rule 1, a point outside the limits, and the shift rule,
+  whose id and length the set gives. Printing a set lists its rules.
+
+* **`rules`, in `autospc()` and `facet_stages()`, chooses the rules that are
+  highlighted** (#160): the name of a rule set, or a set made by `rule_set()`.
+  The default, `NULL`, highlights rule 1 and the shift rule, as before. The
+  trend rule is not applied to the P, P', U and U' charts, whose limits vary
+  within a period, nor to the Xbar and S charts where the subgroup sizes
+  differ.
+
+* **`dispersion_rules`, in `autospc()`, chooses the rules of the dispersion
+  chart of a pair** (#160): the name of a rule set, or a set made by
+  `rule_set()`. The dispersion chart always has rule 1, and the shift rule as
+  `rules` gives it (on an MR chart only under "independent"). The default,
+  `NULL`, adds no other rules to an MR chart and all of `rules`' other rules to
+  an S chart. A rule set given adds its other rules; one whose id is the shift
+  rule's in `rules`, or a different rule's, is an error, because the two
+  charts share their colours and legend. The legend shows the rules applied on
+  either chart, and the caption names those applied on the location chart but
+  not on the dispersion chart, for example "MR chart: Rule 2 (Shift) not
+  applied". `dispersion_rules` is ignored, with a warning, for a chart type
+  that is not a pair.
+
+* **`chart_palette`, in `autospc()` and `facet_stages()`, sets the colours of
+  the points** (#160): a character vector named `rule<id>` for each rule's
+  colour and `excluded` for the outline of an excluded point. The colours
+  given take the place of the defaults of the same name. A colour belongs to a
+  rule's id, so under Western Electric's set the shift, rule 4, is drawn in
+  rule 4's colour.
+
+## Bug fixes
+
+* A pair with too few points to form a period, with
+  `dispersion_chart_establishment` set to "forced" or "shared", no longer gives
+  the warning "no non-missing arguments to min; returning Inf", and no longer
+  fails with an error when `log_file_path` is given. The dispersion chart's log
+  now records that there are too few points to form control limits.
+
 # autospc 0.3.0
 
 This release adds U and U' charts, restarts of the algorithm (forced, and after

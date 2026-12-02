@@ -25,11 +25,12 @@ chart_argument_alternatives <- list(
   # the chart as a list containing it
   prevent_establishment_in = list(c(5, 10)),
   restart_after_gap = 3L,
-  dispersion_chart_establishment = "forced",
-  na_ends_run = FALSE,
+  dispersion_chart_establishment = "shared",
+  na_ends_pattern = FALSE,
   max_exclusions = 1,
   mr_screen_max_loops = 2L,
   centre_line_tolerance = 0.5,
+  rules = rule_set("nelson"),
   floating_median = "yes",
   floating_median_n = 8L,
   # limits can only be extended to a point beyond the end of the data
@@ -40,9 +41,11 @@ chart_argument_alternatives <- list(
 
 test_that("the deprecated arguments are the ones autospc declares as deprecated", {
   # the deprecated arguments are found by their default rather than named, and
-  # this is the list that is expected: none, since 0.3.0 removed show_mr and
-  # write_table
-  expect_identical(autospc_deprecated_arguments(), character(0))
+  # this is the list that is expected
+  expect_identical(
+    autospc_deprecated_arguments(),
+    c("na_ends_run", "r1_col", "r2_col")
+  )
 })
 
 
@@ -143,6 +146,11 @@ test_that("every visualisation parameter reaches the plot object", {
       given[[parameter]] <- c(5, 20)
     }
 
+    if (identical(parameter, "chart_palette")) {
+      # a named vector of colours, whose default is NULL
+      given[[parameter]] <- c(rule1 = "red")
+    }
+
     if (identical(parameter, "override_y_lim")) {
       # a numeric parameter that is checked against the series needs a value
       # that passes that check too
@@ -154,8 +162,6 @@ test_that("every visualisation parameter reaches the plot object", {
       # needs a value that passes that check too
       given[[parameter]] <- switch(parameter,
         x_date_format = "%b %Y",
-        r1_col = "red",
-        r2_col = "blue",
         floating_median_labels = "all",
         "given"
       )

@@ -132,30 +132,99 @@ validate_algorithm_parameters <- function(arguments,
 }
 
 
-#' Warn that `dispersion_chart_establishment` has no effect on a chart type
+#' Warn that an argument for the dispersion chart has no effect on a chart type
 #'
 #' Called by `autospc()` and `facet_stages()` when the caller set
-#' `dispersion_chart_establishment`. Warns where `chart_type` is not a pair,
-#' because only the dispersion chart of a pair reads the argument.
+#' `dispersion_chart_establishment` or `dispersion_rules`. Warns where
+#' `chart_type` is not a pair, because only the dispersion chart of a pair
+#' reads them. The warning's class is `autospc_<argument>_ignored_warning`.
 #'
+#' @param argument The argument's name.
 #' @param chart_type The chart type the caller gave, already accepted by
 #'   `validate_chart_type()`.
 #'
 #' @return NULL, invisibly.
 #' @noRd
-warn_dispersion_chart_establishment_ignored <- function(chart_type) {
+warn_pair_argument_ignored <- function(argument,
+                                       chart_type) {
   if (!chart_type %in% names(autospc_pair_types())) {
     rlang::warn(
       paste0(
-        "`dispersion_chart_establishment` applies only to the pairs \"",
+        "`", argument, "` applies only to the pairs \"",
         paste(names(autospc_pair_types()), collapse = "\" and \""),
         "\", so it is ignored for chart_type = \"", chart_type, "\"."
       ),
-      class = "autospc_dispersion_chart_establishment_ignored_warning"
+      class = paste0("autospc_", argument, "_ignored_warning")
     )
   }
 
   return(invisible(NULL))
+}
+
+
+#' Check the rule set given for the dispersion chart of a pair
+#'
+#' A name or a rule set, as `match_rule_set()` accepts, whose rules other than
+#' rule 1 and its own shift rule can sit beside `rules` in one legend: none
+#' has the id of the shift rule in `rules`, or the id of a different rule in
+#' `rules`. Two rules are the same where their descriptions are.
+#'
+#' @param value The value given for `dispersion_rules`.
+#' @param rules The location chart's `autospc_rule_set`.
+#'
+#' @return `NULL`, or an `autospc_rule_set`; otherwise an error.
+#' @noRd
+match_dispersion_rules <- function(value,
+                                   rules,
+                                   call = rlang::caller_env()) {
+  value <- match_rule_set(value, "dispersion_rules", call = call)
+
+  if (is.null(value)) {
+    return(value)
+  }
+
+  given <- rule_set_table(value)
+  given <- given[!given$id %in% c(1L, value$shift_id), ]
+
+  location <- rule_set_table(rules)
+
+  for (row in seq_len(nrow(given))) {
+    id <- given$id[[row]]
+    match <- location[location$id == id, ]
+
+    if (id == rules$shift_id) {
+      rlang::abort(
+        sprintf(
+          paste(
+            "Rule %d of `dispersion_rules` (%s) has the id of the shift rule",
+            "in `rules`. The two charts of a pair share their colours and",
+            "legend, so a rule must have the same id in both sets."
+          ),
+          id,
+          given$label[[row]]
+        ),
+        call = call
+      )
+    }
+
+    if (nrow(match) == 1L && match$description != given$description[[row]]) {
+      rlang::abort(
+        sprintf(
+          paste(
+            "Rule %d of `dispersion_rules` (%s) has the id of a different",
+            "rule in `rules` (%s). The two charts of a pair share their",
+            "colours and legend, so a rule must have the same id in both sets."
+          ),
+          id,
+          given$label[[row]],
+          match$label
+        ),
+        call = call
+      )
+    }
+  }
+
+  return(value)
 }
 
 
@@ -685,6 +754,87 @@ left_at_null <- function(value,
 }
 
 
+#' Check that a value is a rule set, the name of one, or NULL
+#'
+#' @return `NULL`, or an `autospc_rule_set`: `value`, or the named set it
+#'   names. Otherwise an error naming the argument.
+#' @noRd
+match_rule_set <- function(value,
+                           name,
+                           call = rlang::caller_env()) {
+  if (is.null(value) || inherits(value, "autospc_rule_set")) {
+    return(value)
+  }
+
+  if (is.character(value) && length(value) == 1L && !is.na(value)) {
+    return(named_rule_set(value, call = call))
+  }
+
+  rlang::abort(
+    sprintf(
+      paste(
+        "`%s` must be NULL, the name of a rule set, or a rule set made by",
+        "`rule_set()`, not %s."
+      ),
+      name,
+      describe_value(value)
+    ),
+    call = call
+  )
+}
+
+
+#' Resolve the rule set and the shift rule threshold of one call
+#'
+#' `rules` and `shift_rule_threshold` become what `rules_with_shift_length()`
+#' gives. Where both a rule set and a `shift_rule_threshold` other than its
+#' shift length are given, warns that the algorithm and the highlighted shifts
+#' use a different length from the rule set's source.
+#'
+#' @param arguments A named list of the validated argument values for one call,
+#'   with `rules` `NULL` or an `autospc_rule_set`.
+#'
+#' @return `arguments`, with `rules` an `autospc_rule_set` and
+#'   `shift_rule_threshold` a number.
+#' @noRd
+resolve_shift_rule_threshold <- function(arguments) {
+  rules <- arguments$rules
+  threshold <- arguments$shift_rule_threshold
+
+  if (!is.null(rules) && !is.null(threshold) &&
+    threshold != rules$shift_length) {
+    set_name <- if (is.null(rules$label)) {
+      "the rule set"
+    } else {
+      paste0("the rule set (", rules$label, ")")
+    }
+
+    rlang::warn(
+      sprintf(
+        paste(
+          "`shift_rule_threshold` is %s, and the shift rule of %s is a run",
+          "of %s. The algorithm and the highlighted shifts use %s."
+        ),
+        threshold,
+        set_name,
+        rules$shift_length,
+        threshold
+      ),
+      class = "autospc_shift_rule_mismatch_warning"
+    )
+  }
+
+  resolved <- rules_with_shift_length(
+    rules = rules,
+    shift_rule_threshold = threshold
+  )
+  arguments$rules <- resolved$rules
+  arguments$shift_rule_threshold <- resolved$shift_rule_threshold
+
+  return(arguments)
+}
+
+
 #' Check that a value is a single string
 #'
 #' @return `value`, unchanged, or an error naming the argument.
@@ -703,6 +853,69 @@ match_string <- function(value,
         name,
         describe_value(value)
       ),
+      call = call
+    )
+  }
+
+  return(value)
+}
+
+
+#' Check the colours given for the points
+#'
+#' A character vector of colours, each named `rule<id>` for a rule's id, or
+#' `excluded` for the outline of an excluded point, with no name repeated.
+#'
+#' @return `value`, unchanged, or an error naming the argument.
+#' @noRd
+match_chart_palette <- function(value,
+                                name,
+                                call = rlang::caller_env()) {
+  if (is.null(value)) {
+    return(value)
+  }
+
+  if (!is.character(value) || length(value) == 0L) {
+    rlang::abort(
+      sprintf(
+        "`%s` must be a named character vector of colours, not %s.",
+        name,
+        describe_value(value)
+      ),
+      call = call
+    )
+  }
+
+  keys <- names(value)
+
+  if (is.null(keys) || !all(grepl("^(rule[1-9][0-9]*|excluded)$", keys))) {
+    rlang::abort(
+      sprintf(
+        paste(
+          "Each colour in `%s` must be named `rule` followed by a rule's id",
+          "(for example `rule1`), or `excluded`."
+        ),
+        name
+      ),
+      call = call
+    )
+  }
+
+  if (anyDuplicated(keys) > 0L) {
+    rlang::abort(
+      sprintf(
+        "`%s` names %s more than once.",
+        name,
+        paste0("`", unique(keys[duplicated(keys)]), "`", collapse = ", ")
+      ),
+      call = call
+    )
+  }
+
+  for (key in keys) {
+    match_colour(
+      unname(value[[key]]),
+      sprintf("%s[\"%s\"]", name, key),
       call = call
     )
   }
@@ -1191,6 +1404,8 @@ validate_argument_values <- function(arguments,
     call = call
   )
 
+  arguments$rules <- match_rule_set(arguments$rules, "rules", call = call)
+
   for (name in autospc_flag_arguments()) {
     arguments[[name]] <- match_flag(arguments[[name]], name, call = call)
   }
@@ -1229,9 +1444,13 @@ validate_argument_values <- function(arguments,
     arguments[[name]] <- match_string(arguments[[name]], name, call = call)
   }
 
-  for (name in autospc_colour_arguments()) {
-    arguments[[name]] <- match_colour(arguments[[name]], name, call = call)
-  }
+  # Assigned as a single-element list so that a NULL sets the element rather
+  # than deleting it.
+  arguments["chart_palette"] <- list(match_chart_palette(
+    arguments$chart_palette,
+    "chart_palette",
+    call = call
+  ))
 
   arguments$floating_median_style <- match_floating_median_style(
     arguments$floating_median_style,

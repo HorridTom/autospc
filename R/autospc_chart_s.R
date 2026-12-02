@@ -106,6 +106,17 @@ round_counts.autospc_chart_s <- function(chart) {
 }
 
 
+#' The rules other than rule 1 and the shift the S chart gets
+#'
+#' All of the location chart's.
+#'
+#' @return A list of `autospc_rule` objects.
+#' @noRd
+default_dispersion_rules.autospc_chart_s <- function(chart, rules) {
+  return(rules$rules)
+}
+
+
 #' Aggregate data for analysis
 #'
 #' One row per subgroup, holding its mean `y`, size `n` and sample standard
@@ -150,6 +161,22 @@ observed_rows.autospc_chart_s <- function(chart,
   }
 
   return(NextMethod())
+}
+
+
+#' Whether the trend rule is applied to a chart
+#'
+#' Applied only where every point's subgroup size is the same, because the
+#' limits vary with the subgroup size.
+#'
+#' @return TRUE or FALSE
+#' @noRd
+trend_rule_applies.autospc_chart_s <- function(chart, table) {
+  sizes <- table %>%
+    dplyr::filter(!is.na(series)) %>%
+    dplyr::pull(n)
+
+  return(length(unique(sizes)) <= 1L)
 }
 
 
@@ -230,12 +257,16 @@ sd_estimate_at.autospc_chart_s <- function(chart, statistics, rows) {
 #' Columns the S chart adds when its pair is joined wide
 #'
 #' The subgroup standard deviations and their centre line and limits, as
-#' `subgroup_s`, `s_cl`, `s_ucl` and `s_lcl`.
+#' `subgroup_s`, `s_cl`, `s_ucl` and `s_lcl`, and its rule columns and
+#' `highlight`, prefixed `s_`.
 #'
 #' @return named character vector
 #' @noRd
 paired_columns.autospc_chart_s <- function(chart) {
-  return(c(subgroup_s = "series", s_cl = "cl", s_ucl = "ucl", s_lcl = "lcl"))
+  return(c(
+    subgroup_s = "series", s_cl = "cl", s_ucl = "ucl", s_lcl = "lcl",
+    paired_rule_columns(chart, prefix = "s_")
+  ))
 }
 
 

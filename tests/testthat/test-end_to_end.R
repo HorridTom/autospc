@@ -39,6 +39,17 @@ correct_answer_PP <- readRDS(
 # The stored answers were saved when autospc() returned a tibble for some chart
 # types. They hold the expected values, which have not changed; as.data.frame()
 # below compares them against the plain data frame autospc() now returns.
+#
+# They were also saved when highlight held "None", "Rule 1" or "Rule 2". It now
+# holds the id of the first rule a point breaks, NA where it breaks none, and
+# every point of this data breaks none
+with_highlight_ids <- function(answer) {
+  return(
+    as.data.frame(answer) %>%
+      dplyr::mutate(highlight = c("Rule 1" = 1L, "Rule 2" = 2L)[highlight]) %>%
+      dplyr::mutate(highlight = unname(highlight))
+  )
+}
 
 test_that("C chart process works end to end", {
   results <- autospc(test_data, chart_type = "C", plot_chart = FALSE)
@@ -49,7 +60,7 @@ test_that("C chart process works end to end", {
       highlight, limit_change, period_start, plot_period
     )
 
-  expect_equal(results, as.data.frame(correct_answer_C))
+  expect_equal(results, with_highlight_ids(correct_answer_C))
 })
 
 test_that("C prime chart process works end to end", {
@@ -61,7 +72,7 @@ test_that("C prime chart process works end to end", {
       highlight, limit_change, period_start, plot_period
     )
 
-  expect_equal(results, as.data.frame(correct_answer_CP))
+  expect_equal(results, with_highlight_ids(correct_answer_CP))
 })
 
 test_that("P chart process works end to end", {
@@ -75,7 +86,7 @@ test_that("P chart process works end to end", {
 
   # the stored answer was saved when the percentages were `y` and the counts
   # `y_numerator`. The values are unchanged, only the names
-  expected <- as.data.frame(correct_answer_P) %>%
+  expected <- with_highlight_ids(correct_answer_P) %>%
     dplyr::rename(series = y, y = y_numerator) %>%
     dplyr::select(dplyr::all_of(names(results)))
 
@@ -93,7 +104,7 @@ test_that("P prime chart process works end to end", {
 
   # the stored answer was saved when the percentages were `y` and the counts
   # `y_numerator`. The values are unchanged, only the names
-  expected <- as.data.frame(correct_answer_PP) %>%
+  expected <- with_highlight_ids(correct_answer_PP) %>%
     dplyr::rename(series = y, y = y_numerator) %>%
     dplyr::select(dplyr::all_of(names(results)))
 

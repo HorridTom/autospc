@@ -173,19 +173,19 @@ find_extremes <- function(data,
 }
 
 
-# Function to scan to see where start of each rule 2 break is -
+# Function to scan to see where start of each shift rule break is -
 # returns list of these points
-rule2_break_start_positions <- function(limits_table, counter) {
-  # A rule 2 break starts where a run that is long enough to break rule 2
-  # commences. Using run_start, rather than comparing each point with the one
-  # before, means a run that a gap ended (na_ends_run) is not taken to continue
-  # into the run after the gap, even when both are on the same side of the
-  # centre line.
+shift_break_start_positions <- function(limits_table, counter) {
+  # A shift rule break starts where a run that is long enough to break the
+  # shift rule commences. Using run_start, rather than comparing each point with
+  # the one before, means a run that a gap ended (na_ends_pattern) is not taken
+  # to continue into the run after the gap, even when both are on the same side
+  # of the centre line.
   limits_table <- limits_table %>%
-    dplyr::mutate(start_of_rule2_break = rule2 & run_start)
+    dplyr::mutate(start_of_shift_break = shift & run_start)
 
   next_rule_break_positions <-
-    (which(limits_table$start_of_rule2_break[
+    (which(limits_table$start_of_shift_break[
       counter:nrow(limits_table)
     ] == T)) + counter - 1
 
@@ -220,7 +220,7 @@ identify_opposite_break <- function(limits_table,
   }
 
   limits_table_candidate <- limits_table[candidate_start:candidate_end, ]
-  limits_table_candidate <- add_rule_breaks(
+  limits_table_candidate <- add_shift_columns(
     limits_table_candidate,
     centre_line_tolerance = centre_line_tolerance,
     shift_rule_threshold = shift_rule_threshold
@@ -235,11 +235,11 @@ identify_opposite_break <- function(limits_table,
   limits_table_candidate[["new_run"]] <- new_run
   limits_table_candidate[["run_count"]] <- run_count
 
-  # a rule 2 break in the opposite direction to the triggering run. The first
-  # run is not counted: if it is in the same direction as the triggering run
-  # it cannot be an opposite break, and if it is in the opposite direction it
-  # is only the move to the new level
-  limits_table_candidate[["opposite_break"]] <- limits_table_candidate$rule2 &
+  # a shift rule break in the opposite direction to the triggering run. The
+  # first run is not counted: if it is in the same direction as the triggering
+  # run it cannot be an opposite break, and if it is in the opposite direction
+  # it is only the move to the new level
+  limits_table_candidate[["opposite_break"]] <- limits_table_candidate$shift &
     (side != triggering_rule_break_direction) & run_count > 1
 
   if (!overhanging_reversions & nrow(limits_table) > candidate_end) {
@@ -353,14 +353,14 @@ final_run_prevents_re_establishment <- function(
 }
 
 
-# Function to add rule breaks to data with many periods. Avoids issues with
-# highlighting across periods. NB this function counts actual break points, not
-# period starts, hence it relies on the break_point column not being TRUE on the
-# first row.
-add_rule_breaks_respecting_periods <- function(limits_table,
-                                               counter,
-                                               centre_line_tolerance,
-                                               shift_rule_threshold) {
+# Function to add the shift columns to data with many periods, so that a run
+# does not continue from one period into the next. NB this function counts
+# actual break points, not period starts, hence it relies on the break_point
+# column not being TRUE on the first row.
+add_shift_columns_respecting_periods <- function(limits_table,
+                                                 counter,
+                                                 centre_line_tolerance,
+                                                 shift_rule_threshold) {
   # get breakpoint positions
   breakpoints <- which(limits_table$break_point)
 
@@ -368,8 +368,8 @@ add_rule_breaks_respecting_periods <- function(limits_table,
   if (counter == 1 | length(breakpoints) == 0L) {
     # for first period, or cases where there is only one period
 
-    # add rule breaks to all of data
-    limits_table <- add_rule_breaks(
+    # add the shift columns to all of data
+    limits_table <- add_shift_columns(
       x = limits_table,
       centre_line_tolerance = centre_line_tolerance,
       shift_rule_threshold = shift_rule_threshold
@@ -381,13 +381,13 @@ add_rule_breaks_respecting_periods <- function(limits_table,
     limits_table_top <- limits_table[1:(counter - 1), ]
     limits_table_bottom <- limits_table[counter:nrow(limits_table), ]
 
-    # add rule breaks to the old and new periods separately
-    limits_table_top <- add_rule_breaks(
+    # add the shift columns to the old and new periods separately
+    limits_table_top <- add_shift_columns(
       x = limits_table_top,
       centre_line_tolerance = centre_line_tolerance,
       shift_rule_threshold = shift_rule_threshold
     )
-    limits_table_bottom <- add_rule_breaks(
+    limits_table_bottom <- add_shift_columns(
       x = limits_table_bottom,
       centre_line_tolerance = centre_line_tolerance,
       shift_rule_threshold = shift_rule_threshold
@@ -400,7 +400,7 @@ add_rule_breaks_respecting_periods <- function(limits_table,
     )
   } else if (length(breakpoints) >= 2) {
     # for data with 3 or more periods,
-    # only re-run rule breaks on most recent 2 periods
+    # only re-run the shift columns on most recent 2 periods
 
     # find start of previous period
     no_of_breakpoints <- length(breakpoints)
@@ -411,13 +411,13 @@ add_rule_breaks_respecting_periods <- function(limits_table,
     limits_table_mid <- limits_table[penultimate_breakpoint:(counter - 1L), ]
     limits_table_bottom <- limits_table[counter:nrow(limits_table), ]
 
-    # add rule breaks to the penultimate and new periods only
-    limits_table_mid <- add_rule_breaks(
+    # add the shift columns to the penultimate and new periods only
+    limits_table_mid <- add_shift_columns(
       x = limits_table_mid,
       centre_line_tolerance = centre_line_tolerance,
       shift_rule_threshold = shift_rule_threshold
     )
-    limits_table_bottom <- add_rule_breaks(
+    limits_table_bottom <- add_shift_columns(
       x = limits_table_bottom,
       centre_line_tolerance = centre_line_tolerance,
       shift_rule_threshold = shift_rule_threshold
@@ -489,13 +489,16 @@ points_with_a_value <- function(table) {
 #' @param segments The rows of each segment, as `segment_rows()` gives them.
 #'   The rows the extension added beyond the end of the data are in none, so
 #'   no median is taken over them.
+#' @param shift_column The name of the shift rule's column, which
+#'   `floating_median = "auto"` reads.
 #'
 #' @return `table`, with a `median` column where a floating median is drawn.
 #' @noRd
 floating_median_column <- function(table,
                                    floating_median,
                                    floating_median_n,
-                                   segments) {
+                                   segments,
+                                   shift_column) {
   # the column is always returned, and holds a value only on the rows a
   # median is drawn over
   medians <- rep(NA_real_, nrow(table))
@@ -510,7 +513,8 @@ floating_median_column <- function(table,
         floating_median_n = floating_median_n,
         warn = identical(floating_median, "yes") &&
           segment == length(segments),
-        restarted = length(segments) > 1L
+        restarted = length(segments) > 1L,
+        shift_column = shift_column
       )
     }
   }
@@ -530,6 +534,7 @@ floating_median_column <- function(table,
 #' @param warn Whether to warn when the segment is too short for a median.
 #' @param restarted Whether the series has a restart, which decides how
 #'   the warning describes the segment.
+#' @param shift_column The name of the shift rule's column.
 #'
 #' @return One value per row of `segment_table`: the median on the rows it is
 #'   taken over, and NA elsewhere.
@@ -538,7 +543,8 @@ segment_floating_median <- function(segment_table,
                                     floating_median,
                                     floating_median_n,
                                     warn,
-                                    restarted) {
+                                    restarted,
+                                    shift_column) {
   no_median <- rep(NA_real_, nrow(segment_table))
   points <- points_with_a_value(segment_table)
 
@@ -575,7 +581,7 @@ segment_floating_median <- function(segment_table,
     yes = TRUE,
     # a row with no value is not part of a shift rule break, so its NA counts
     # as no break rather than making the whole test missing
-    auto = any(window$rule2, na.rm = TRUE),
+    auto = any(window[[shift_column]], na.rm = TRUE),
     FALSE
   )
 
@@ -608,8 +614,8 @@ sign_chr <- function(x) {
 counter_at_rule_break <- function(table,
                                   counter,
                                   shift_rule_threshold) {
-  # no rule 2 break at counter
-  if (!(table$rule2[seq_len(nrow(table)) == counter])) {
+  # no shift rule break at counter
+  if (!(table$shift[seq_len(nrow(table)) == counter])) {
     return(FALSE)
   }
 
@@ -622,8 +628,8 @@ counter_at_rule_break <- function(table,
     start_of_next_run <- nrow(table) + 1L
   }
 
-  # counted the same way add_rule_two() counts a run, so that the two agree on
-  # whether the threshold is reached: points on the centre line do not count
+  # counted the same way add_run_columns() counts a run, so that the two agree
+  # on whether the threshold is reached: points on the centre line do not count
   side <- unlist(table$above_or_below_cl)[counter:(start_of_next_run - 1L)]
 
   result <- sum(!is.na(side) & side != 0L) >= shift_rule_threshold

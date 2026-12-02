@@ -125,15 +125,6 @@ autospc_string_arguments <- function() {
 }
 
 
-#' The arguments that take a colour
-#'
-#' @return A character vector of argument names.
-#' @noRd
-autospc_colour_arguments <- function() {
-  return(c("r1_col", "r2_col"))
-}
-
-
 #' The deprecated arguments of autospc()
 #'
 #' The arguments whose default is `deprecated()`.

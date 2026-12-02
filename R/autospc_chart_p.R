@@ -254,6 +254,17 @@ prepare_data.autospc_chart_p <- function(chart) {
 }
 
 
+#' Whether the trend rule is applied to a chart
+#'
+#' Not applied: the limits vary with the denominator.
+#'
+#' @return FALSE
+#' @noRd
+trend_rule_applies.autospc_chart_p <- function(chart, table) {
+  return(FALSE)
+}
+
+
 #' Calculate control limits for a subset of P-chart data
 #'
 #' Centre line and limits are established using standard formulae based on the

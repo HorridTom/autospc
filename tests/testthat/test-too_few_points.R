@@ -294,8 +294,15 @@ test_that("the analysed columns a short series gets hold no value", {
   # limit_extension and restart are not among them: they say whether the
   # extension put the row there and whether the series restarts there, and
   # neither happened
+  expect_warning(
+    plot <- autospc(short,
+      chart_type = "C", period_min = 21L, basic_annotations = TRUE
+    ),
+    "fewer than the minimum number of points"
+  )
+  chart <- autospc_plot_charts(plot)[[1]]
   filled <- setdiff(
-    names(analysis_column_types()),
+    names(analysis_column_types(chart)),
     c("sd_estimate", "limit_extension", "restart")
   )
 

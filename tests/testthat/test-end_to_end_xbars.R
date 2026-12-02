@@ -86,6 +86,7 @@ test_that("XbarS agrees with qicharts2 for equal subgroup sizes", {
 test_that("an XbarS table holds the Xbar analysis and the S analysis", {
   pair_table <- autospc(xbars_observations(),
     chart_type = "XbarS",
+    dispersion_chart_establishment = "independent",
     plot_chart = FALSE
   )
 
@@ -99,14 +100,22 @@ test_that("an XbarS table holds the Xbar analysis and the S analysis", {
     plot_chart = FALSE
   )
 
-  expect_setequal(names(pair_table), c(names(xbar_table), s_columns))
+  s_rule_columns <- c("s_rule1", "s_rule2", "s_highlight")
+
+  expect_setequal(
+    names(pair_table),
+    c(names(xbar_table), s_columns, s_rule_columns)
+  )
 
   expect_identical(pair_table[names(xbar_table)], xbar_table)
 
   expect_identical(
-    pair_table[s_columns],
+    pair_table[c(s_columns, s_rule_columns)],
     s_table %>%
-      dplyr::select(subgroup_s = series, s_cl = cl, s_ucl = ucl, s_lcl = lcl)
+      dplyr::select(
+        subgroup_s = series, s_cl = cl, s_ucl = ucl, s_lcl = lcl,
+        s_rule1 = rule1, s_rule2 = rule2, s_highlight = highlight
+      )
   )
 })
 

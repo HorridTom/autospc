@@ -20,21 +20,26 @@ analysed_charts <- function(...) {
 }
 
 # the limits table form_limits_over_periods() gives over the chart's own
-# calculation periods, and the analysed table's rows for the same points
+# calculation periods, with the rule breaks added as the algorithm adds them at
+# the end, and the analysed table's rows for the same points
 reformed <- function(chart) {
   observed <- compact_series(chart,
     data = chart$data,
-    na_ends_run = chart$na_ends_run
+    na_ends_pattern = chart$na_ends_pattern
   )
 
   table <- chart$result$table %>%
     dplyr::filter(x %in% observed$x)
 
   return(list(
-    reformed = form_limits_over_periods(
-      data = observed,
-      periods = calculation_periods(chart$result$table),
-      chart = chart
+    reformed = add_rule_breaks_by_period(
+      form_limits_over_periods(
+        data = observed,
+        periods = calculation_periods(chart$result$table),
+        chart = chart
+      ),
+      chart = chart,
+      trend_applies = trend_rule_applies(chart, table = chart$result$table)
     ),
     table = table
   ))
@@ -48,6 +53,25 @@ test_that("calculation_periods gives the first and last x of each calculation pe
   expect_identical(
     calculation_periods(chart$result$table),
     data.frame(first_x = c(1L, 53L, 74L), last_x = c(22L, 73L, 95L))
+  )
+})
+
+
+test_that("calculation_periods gives no rows, and no warning, for a table with no calculation period", {
+  # the table of a series too short to form a period
+  table <- data.frame(
+    x = 1:3,
+    period_type = NA_character_,
+    plot_period = NA_character_
+  )
+
+  expect_no_warning(
+    periods <- calculation_periods(table),
+    message = "no non-missing arguments"
+  )
+  expect_identical(
+    periods,
+    data.frame(first_x = integer(0), last_x = integer(0))
   )
 })
 
@@ -68,9 +92,13 @@ test_that("form_limits_over_periods reproduces the algorithm's limits over its o
       chart_type = "P'",
       x = "month_start", y = "within_4h", n = "att_all"
     ),
-    xmr_with_missing_values = list(gapped_series, chart_type = "XMR"),
+    xmr_with_missing_values = list(gapped_series,
+      chart_type = "XMR",
+      dispersion_chart_establishment = "independent"
+    ),
     xmr_with_baseline_length = list(gapped_series,
       chart_type = "XMR",
+      dispersion_chart_establishment = "independent",
       baseline_length = 30L
     ),
     xbars = list(subgroup_series, chart_type = "XbarS")
@@ -113,7 +141,11 @@ test_that("the reproduced cases have more than one period, excluded points and m
     4L
   )
   expect_identical(
-    unname(periods(gapped_series, chart_type = "XMR", baseline_length = 30L)),
+    unname(periods(gapped_series,
+      chart_type = "XMR",
+      dispersion_chart_establishment = "independent",
+      baseline_length = 30L
+    )),
     c(3L, 2L)
   )
 
@@ -133,7 +165,7 @@ test_that("the first period starts at the first row of data whatever its first_x
   chart <- analysed_charts(example_series_1, chart_type = "C")[[1]]
   observed <- compact_series(chart,
     data = chart$data,
-    na_ends_run = chart$na_ends_run
+    na_ends_pattern = chart$na_ends_pattern
   )
   periods <- calculation_periods(chart$result$table)
   later_start <- periods
@@ -154,7 +186,7 @@ test_that("a later period holds the rows from its first to its last x, however m
   )[[1]]
   observed <- compact_series(chart,
     data = chart$data,
-    na_ends_run = chart$na_ends_run
+    na_ends_pattern = chart$na_ends_pattern
   )
 
   table <- form_limits_over_periods(observed,

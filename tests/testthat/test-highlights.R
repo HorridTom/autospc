@@ -1,8 +1,9 @@
 # Where the highlight column marks points, and which mark wins where a point
 # qualifies for more than one.
 #
-# The assertions are on positions rather than on the whole column, so that
-# renaming a label does not fail a test about where rule 2 breaks are found.
+# The assertions are on positions rather than on the whole column. highlight
+# holds the id of the first rule a point breaks, in order of id, so rule 1 wins
+# over rule 2.
 
 highlights_data <- readRDS("testdata/test_highlights_data.rds")
 highlights_data2 <- readRDS("testdata/test_highlights_data2.rds")
@@ -15,9 +16,10 @@ test_that("a rule 2 highlight does not run across a period boundary", {
     plot_chart = FALSE
   )
 
+  expect_identical(which(result$rule2), 43:50)
   expect_identical(
-    which(result$highlight == "Rule 2"),
-    43:50
+    which(result$highlight == 2L),
+    setdiff(43:50, which(result$rule1))
   )
 
   # the whole run sits inside one calculation period, which is the point of
@@ -27,10 +29,9 @@ test_that("a rule 2 highlight does not run across a period boundary", {
     1L
   )
 
-  # highlight names the rule a point broke and nothing else, so every point
-  # that broke rule 1 is marked as such, excluded points included
+  # every point that broke rule 1 is marked as such, excluded points included
   expect_identical(
-    which(result$highlight == "Rule 1"),
+    which(result$highlight == 1L),
     which(result$rule1)
   )
 })
@@ -45,9 +46,10 @@ test_that("a rule 2 highlight does not appear at the end of a period", {
     plot_chart = FALSE
   )
 
+  expect_identical(which(result$rule2), 43:50)
   expect_identical(
-    which(result$highlight == "Rule 2"),
-    43:50
+    which(result$highlight == 2L),
+    setdiff(43:50, which(result$rule1))
   )
 
   expect_length(
@@ -56,35 +58,25 @@ test_that("a rule 2 highlight does not appear at the end of a period", {
   )
 
   expect_identical(
-    which(result$highlight == "Rule 1"),
+    which(result$highlight == 1L),
     which(result$rule1)
   )
 })
 
 
-test_that("the exclusion mark is added when a plot is drawn", {
-  # highlight_exclusions is a visualisation parameter, so the mark it asks for
-  # is put on the table the plot is drawn from rather than on the analysis. The
-  # wording of the mark is not the subject here, so it is not asserted
+test_that("an excluded point keeps the colour of the rule it breaks", {
+  # highlight_exclusions draws an outline round the point rather than changing
+  # the point's colour, so the table the plot is drawn from holds the first
+  # rule each excluded point breaks, as for any other point
   drawn <- autospc(highlights_data,
     chart_type = "C'",
-    max_exclusions = 3L
-  )$data
-
-  excluded_marks <- unique(drawn$highlight[which(drawn$excluded)])
-
-  expect_length(excluded_marks, 1L)
-
-  expect_false(excluded_marks %in% c("None", "Rule 1", "Rule 2"))
-
-  not_drawn <- autospc(highlights_data,
-    chart_type = "C'",
     max_exclusions = 3L,
-    highlight_exclusions = FALSE
+    basic_annotations = TRUE
   )$data
 
-  expect_true(all(
-    not_drawn$highlight[which(not_drawn$excluded)] %in%
-      c("None", "Rule 1", "Rule 2")
-  ))
+  excluded <- which(drawn$excluded)
+
+  expect_gt(length(excluded), 0L)
+
+  expect_true(all(grepl("^(None|rule[0-9]+)$", drawn$highlight[excluded])))
 })

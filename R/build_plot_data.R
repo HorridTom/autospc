@@ -23,10 +23,11 @@ build_plot_data <- function(charts,
 #' Four elements: the `chart`, its `table`, its `axis_extents`, and the
 #' `axis_titles` the chart resolved from its class.
 #'
-#' `table` is `chart$result$table` - the analysis - with the columns only the
-#' drawing uses added to it: the exclusion highlights, and the centre line
-#' labels and their arrows. Which columns it has depends on the visualisation
-#' parameters, which is why it is here rather than on the chart.
+#' `table` is `chart$result$table` - the analysis - with `highlight` changed
+#' to the palette's name for the first rule each point breaks, and with the
+#' columns only the drawing uses added to it: the centre line labels and their
+#' arrows. Which columns it has depends on the visualisation parameters, which
+#' is why it is here rather than on the chart.
 #'
 #' The chart comes back with it so that what is drawn and what it was drawn from
 #' travel together.
@@ -39,7 +40,16 @@ build_plot_data <- function(charts,
 #' @noRd
 plot_data_for_chart <- function(chart,
                                 visualisation_params) {
-  table <- chart$result$table
+  # each point is drawn under the palette's name for the first rule it breaks,
+  # rule<id>, or under "None"
+  table <- chart$result$table %>%
+    dplyr::mutate(
+      highlight = dplyr::if_else(
+        is.na(highlight),
+        "None",
+        paste0("rule", highlight)
+      )
+    )
 
   axes <- axis_specifications(
     table = table,
@@ -172,6 +182,7 @@ combine_plot_data <- function(plot_data,
 #'
 #' A pair is one analysis of one series shown as two charts, so it goes out
 #' wide: the dispersion chart's series and limits sit beside the location
+#' chart's, and its rule columns and `highlight` come after all the location
 #' chart's columns, under the names `paired_columns()` gives them.
 #'
 #' @param location_table The location chart's analysed table.
@@ -183,6 +194,7 @@ combine_plot_data <- function(plot_data,
 join_dispersion_columns <- function(location_table,
                                     dispersion) {
   columns <- paired_columns(dispersion$chart)
+  rule_columns <- names(columns)[grepl("^(rule[0-9]+|highlight)$", columns)]
 
   joined <- location_table %>%
     dplyr::left_join(
@@ -190,9 +202,10 @@ join_dispersion_columns <- function(location_table,
         dplyr::select(x, dplyr::all_of(columns)),
       by = c("x" = "x")
     ) %>%
+    # the rule columns are left at the end, where the join put them
     dplyr::select(
       x, series, y, cl, ucl, lcl,
-      dplyr::all_of(names(columns)),
+      dplyr::all_of(setdiff(names(columns), rule_columns)),
       dplyr::everything()
     )
 
@@ -379,7 +392,7 @@ requested_y_limits <- function(override_y_lim) {
 
 #' The columns a chart with limits is drawn from
 #'
-#' The exclusion highlights, and the centre line labels and their arrows.
+#' The centre line labels and their arrows.
 #'
 #' @param data The analysed plot data.
 #' @param chart The analysed `autospc_chart`.
@@ -392,15 +405,6 @@ add_plot_columns <- function(table,
                              chart,
                              visualisation_params,
                              axis_extents) {
-  if (visualisation_params$highlight_exclusions) {
-    table <- table %>% dplyr::mutate(
-      highlight = ifelse(excluded & !is.na(excluded),
-        "Excluded from limits calculation",
-        highlight
-      )
-    )
-  }
-
   table <- add_annotation_data(
     table = table,
     chart = chart,

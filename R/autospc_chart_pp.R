@@ -254,6 +254,17 @@ prepare_data.autospc_chart_pp <- function(chart) {
 }
 
 
+#' Whether the trend rule is applied to a chart
+#'
+#' Not applied: the limits vary with the denominator.
+#'
+#' @return FALSE
+#' @noRd
+trend_rule_applies.autospc_chart_pp <- function(chart, table) {
+  return(FALSE)
+}
+
+
 #' Calculate control limits for a subset of P'-chart data
 #'
 #' As for the P chart, but with the standard deviation inflated by the mean

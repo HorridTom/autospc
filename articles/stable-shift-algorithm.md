@@ -149,8 +149,9 @@ the threshold for a shift rule break (`shift_rule_threshold`), set to
 \\8\\ by default in
 [`autospc()`](https://horridtom.github.io/autospc/reference/autospc.md).
 In Figure [3.1](#fig:example-1), there is a rule-breaking run of length
-10 starting on day 22. By default, rule-breaking runs are highlighted in
-blue by `autospc`.
+10 starting on day 22. By default, `autospc` highlights rule-breaking
+runs in blue, except for any of their points outside the control limits,
+which are highlighted in orange as breaks of rule 1.
 
 Runs that are subsets of longer runs with the same end point count here,
 so for example with the default `shift_rule_threshold = 8`, the run of

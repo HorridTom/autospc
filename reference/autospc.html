@@ -64,7 +64,7 @@ by default the Stable Shift Algorithm.</p>
 <span>  chart_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  period_min <span class="op">=</span> <span class="fl">21L</span>,</span>
 <span>  baseline_length <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  shift_rule_threshold <span class="op">=</span> <span class="fl">8L</span>,</span>
+<span>  shift_rule_threshold <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  baseline_only <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  establish_every_shift <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  no_regrets <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -72,12 +72,14 @@ by default the Stable Shift Algorithm.</p>
 <span>  force_restart_at <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  prevent_establishment_in <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  restart_after_gap <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  dispersion_chart_establishment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"independent"</span>, <span class="st">"forced"</span>, <span class="st">"shared"</span><span class="op">)</span>,</span>
-<span>  na_ends_run <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  dispersion_chart_establishment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"forced"</span>, <span class="st">"independent"</span>, <span class="st">"shared"</span><span class="op">)</span>,</span>
+<span>  na_ends_pattern <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  max_exclusions <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  highlight_exclusions <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  mr_screen_max_loops <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  centre_line_tolerance <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  rules <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  dispersion_rules <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  floating_median <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"no"</span>, <span class="st">"yes"</span>, <span class="st">"auto"</span><span class="op">)</span>,</span>
 <span>  floating_median_n <span class="op">=</span> <span class="fl">12L</span>,</span>
 <span>  plot_chart <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -96,8 +98,7 @@ by default the Stable Shift Algorithm.</p>
 <span>  x_pad_end <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  extend_limits_to <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  display_window <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  r1_col <span class="op">=</span> <span class="st">"orange"</span>,</span>
-<span>  r2_col <span class="op">=</span> <span class="st">"steelblue3"</span>,</span>
+<span>  chart_palette <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  floating_median_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"firebrick3"</span>, linetype <span class="op">=</span> <span class="st">"longdash"</span>, linewidth <span class="op">=</span></span>
 <span>    <span class="fl">0.75</span><span class="op">)</span>,</span>
 <span>  floating_median_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"last"</span>, <span class="st">"all"</span>, <span class="st">"gaps"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
@@ -111,7 +112,10 @@ by default the Stable Shift Algorithm.</p>
 <span>  upper_annotation_sf <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  lower_annotation_sf <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  annotation_arrows <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  annotation_arrow_curve <span class="op">=</span> <span class="fl">0.3</span></span>
+<span>  annotation_arrow_curve <span class="op">=</span> <span class="fl">0.3</span>,</span>
+<span>  na_ends_run <span class="op">=</span> <span class="fu">deprecated</span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  r1_col <span class="op">=</span> <span class="fu">deprecated</span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  r2_col <span class="op">=</span> <span class="fu">deprecated</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -202,7 +206,12 @@ whole number.</p></dd>
 
 <dt id="arg-shift-rule-threshold">shift_rule_threshold<a class="anchor" aria-label="anchor" href="#arg-shift-rule-threshold"></a></dt>
 <dd><p>The minimum number of consecutive points above or
-below the centre line constituting a shift (or "rule 2") break.</p></dd>
+below the centre line constituting a shift rule break. The algorithm uses it
+to find shifts, and the highlighted shifts are the same shifts. <code>NULL</code>, the
+default, means 8 where <code>rules</code> is <code>NULL</code>, and otherwise the shift length of
+the rule set: 8 for "provost_murray" and "western_electric", 9 for
+"nelson". Giving a rule set and a value other than its shift length gives a
+warning of class <code>autospc_shift_rule_mismatch_warning</code>.</p></dd>
 
 
 <dt id="arg-baseline-only">baseline_only<a class="anchor" aria-label="anchor" href="#arg-baseline-only"></a></dt>
@@ -266,12 +275,12 @@ at the start or end of the series are ignored.</p></dd>
 <dt id="arg-dispersion-chart-establishment">dispersion_chart_establishment<a class="anchor" aria-label="anchor" href="#arg-dispersion-chart-establishment"></a></dt>
 <dd><p>How the dispersion chart of a pair (the
 MR chart of "XMR", the S chart of "XbarS") establishes its limits:
+"forced" (the default) - the dispersion chart uses the location chart's
+calculation periods, so its limits change where the location chart's do, and
+in a period where it has fewer points with a value than the location chart,
+its limits are calculated from fewer than <code>period_min</code> points;
 "independent" - the algorithm runs on the dispersion chart separately from
 the location chart, so the two charts' limits can change at different points;
-"forced" - the dispersion chart uses the location chart's calculation
-periods, so its limits change where the location chart's do, and in a period
-where it has fewer points with a value than the location chart, its limits
-are calculated from fewer than <code>period_min</code> points;
 "shared" - each calculation period is extended until both charts have at
 least <code>period_min</code> points with a value in it, and both charts use these
 periods, so the location chart's limits can differ from those it has with
@@ -285,11 +294,11 @@ for each period, and details of how SPC rules are applied</p>
 </div></dd>
 
 
-<dt id="arg-na-ends-run">na_ends_run<a class="anchor" aria-label="anchor" href="#arg-na-ends-run"></a></dt>
-<dd><p>Boolean determining whether a missing point starts a new
-run, for the purpose of the shift rule. TRUE minimises the risk of a false
-positive shift rule break arising from missing data; FALSE minimises the risk
-of a false negative.</p></dd>
+<dt id="arg-na-ends-pattern">na_ends_pattern<a class="anchor" aria-label="anchor" href="#arg-na-ends-pattern"></a></dt>
+<dd><p>Boolean determining whether a missing point starts a
+new run, for the purpose of the shift rule. TRUE minimises the risk of a
+false positive shift rule break arising from missing data; FALSE minimises
+the risk of a false negative.</p></dd>
 
 
 <dt id="arg-max-exclusions">max_exclusions<a class="anchor" aria-label="anchor" href="#arg-max-exclusions"></a></dt>
@@ -298,8 +307,9 @@ limit calculations. The default, 0, excludes none.</p></dd>
 
 
 <dt id="arg-highlight-exclusions">highlight_exclusions<a class="anchor" aria-label="anchor" href="#arg-highlight-exclusions"></a></dt>
-<dd><p>Boolean signifying whether excluded points are
-greyed out.</p></dd>
+<dd><p>Boolean signifying whether points excluded from
+the limits calculation are drawn with an outline, in the colour
+<code>chart_palette</code> gives as <code>excluded</code>.</p></dd>
 
 
 <dt id="arg-mr-screen-max-loops">mr_screen_max_loops<a class="anchor" aria-label="anchor" href="#arg-mr-screen-max-loops"></a></dt>
@@ -315,6 +325,33 @@ not affect the calculation of the upper range limit on the mr chart.</p></dd>
 <dd><p>Minimum difference between a point's vertical
 position and the centre line to count as "on the centre line" for the
 purposes of shift rule breaks</p></dd>
+
+
+<dt id="arg-rules">rules<a class="anchor" aria-label="anchor" href="#arg-rules"></a></dt>
+<dd><p>The rules for highlighting rule breaks. <code>NULL</code>, the default,
+highlights rule 1, a point outside the limits, and rule 2, the shift rule.
+Otherwise the name of a rule set, "provost_murray", "western_electric" or
+"nelson", or a rule set made by <code><a href="rule_set.html">rule_set()</a></code>. Every rule set has rule 1 and
+the shift rule; the set gives the shift rule's id and length, and its other
+rules. The returned table has a logical column <code>rule&lt;id&gt;</code> for each rule, and
+<code>highlight</code> holds the id of the first rule each point breaks. A rule set
+also gives the default of <code>shift_rule_threshold</code>, so it can change where the
+algorithm re-establishes the limits.</p></dd>
+
+
+<dt id="arg-dispersion-rules">dispersion_rules<a class="anchor" aria-label="anchor" href="#arg-dispersion-rules"></a></dt>
+<dd><p>The rules for the dispersion chart of a pair (the MR
+chart of "XMR" or the S chart of "XbarS"): <code>NULL</code>, the name of a rule set or
+a rule set made by <code><a href="rule_set.html">rule_set()</a></code>, as for <code>rules</code>. The dispersion chart always
+has rule 1, and the shift rule with the id and length <code>rules</code> gives it; an MR
+chart applies the shift rule only where <code>dispersion_chart_establishment</code> is
+"independent". <code>NULL</code>, the default, adds no other rules to an MR chart, and
+all of <code>rules</code>' other rules to an S chart. A rule set given adds its rules
+other than rule 1 and its own shift rule. A rule that has the shift rule's id
+in <code>rules</code>, or the id of a different rule in <code>rules</code>, is an error, because
+the two charts share colour scheme and legend. Ignored, with a warning, for a
+chart type that is not a pair. The returned table has the dispersion chart's
+rule columns and <code>highlight</code>, prefixed <code>mr_</code> or <code>s_</code>.</p></dd>
 
 
 <dt id="arg-floating-median">floating_median<a class="anchor" aria-label="anchor" href="#arg-floating-median"></a></dt>
@@ -434,13 +471,17 @@ the points in the range. The floating median is drawn only when the range
 reaches the end of the data.</p></dd>
 
 
-<dt id="arg-r-col">r1_col<a class="anchor" aria-label="anchor" href="#arg-r-col"></a></dt>
-<dd><p>Highlight colour for breaks of rule 1 (points outside the
-control limits)</p></dd>
-
-
-<dt id="arg-r-col">r2_col<a class="anchor" aria-label="anchor" href="#arg-r-col"></a></dt>
-<dd><p>Highlight colour for breaks of rule 2 (shifts)</p></dd>
+<dt id="arg-chart-palette">chart_palette<a class="anchor" aria-label="anchor" href="#arg-chart-palette"></a></dt>
+<dd><p>The colours of the points, as a character vector
+named <code>rule&lt;id&gt;</code> for each rule's colour, and <code>excluded</code> for the outline of
+an excluded point. The colours given take the place of the defaults of the
+same name, so one colour can be changed alone. <code>NULL</code>, the default, uses
+the defaults: <code>rule1</code> "orange", <code>rule2</code> "steelblue3", <code>rule3</code> "#009E73",
+<code>rule4</code> "#D55E00", <code>rule5</code> "#CC79A7", <code>rule6</code> "#882255", <code>rule7</code> "#000080",
+<code>rule8</code> "#6A3D9A" and <code>excluded</code> "grey55". A rule with a higher id takes a
+colour from <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code>. A colour belongs to a rule's id, so
+under Western Electric's set, whose shift rule is rule 4, the shift is drawn
+in <code>rule4</code>'s colour.</p></dd>
 
 
 <dt id="arg-floating-median-style">floating_median_style<a class="anchor" aria-label="anchor" href="#arg-floating-median-style"></a></dt>
@@ -516,6 +557,22 @@ connecting centre line labels to the centre line they refer to</p></dd>
 <dt id="arg-annotation-arrow-curve">annotation_arrow_curve<a class="anchor" aria-label="anchor" href="#arg-annotation-arrow-curve"></a></dt>
 <dd><p>Numeric curvature of the annotation arrows</p></dd>
 
+
+<dt id="arg-na-ends-run">na_ends_run<a class="anchor" aria-label="anchor" href="#arg-na-ends-run"></a></dt>
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>na_ends_pattern</code>
+instead. It will be removed in autospc 0.5.0.</p></dd>
+
+
+<dt id="arg-r-col">r1_col<a class="anchor" aria-label="anchor" href="#arg-r-col"></a></dt>
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>chart_palette</code>
+instead, naming the colour <code>rule1</code>. It will be removed in autospc 0.5.0.</p></dd>
+
+
+<dt id="arg-r-col">r2_col<a class="anchor" aria-label="anchor" href="#arg-r-col"></a></dt>
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>chart_palette</code>
+instead, naming the colour after the shift rule's id, <code>rule2</code> unless the
+rule set gives another. It will be removed in autospc 0.5.0.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -570,6 +627,17 @@ holds the values as supplied and aggregated.</p>
 <span class="r-in"><span>  shift_rule_threshold <span class="op">=</span> <span class="fl">7</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autospc-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># highlighting Provost and Murray's five rules</span></span></span>
+<span class="r-in"><span><span class="fu">autospc</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">ed_attendances_monthly</span>,</span></span>
+<span class="r-in"><span>  chart_type <span class="op">=</span> <span class="st">"C'"</span>,</span></span>
+<span class="r-in"><span>  x <span class="op">=</span> <span class="va">month_start</span>,</span></span>
+<span class="r-in"><span>  y <span class="op">=</span> <span class="va">att_all</span>,</span></span>
+<span class="r-in"><span>  max_exclusions <span class="op">=</span> <span class="fl">3L</span>,</span></span>
+<span class="r-in"><span>  rules <span class="op">=</span> <span class="st">"provost_murray"</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="autospc-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -17,7 +17,7 @@ autospc(
   chart_type = NULL,
   period_min = 21L,
   baseline_length = NULL,
-  shift_rule_threshold = 8L,
+  shift_rule_threshold = NULL,
   baseline_only = FALSE,
   establish_every_shift = FALSE,
   no_regrets = TRUE,
@@ -25,12 +25,14 @@ autospc(
   force_restart_at = NULL,
   prevent_establishment_in = NULL,
   restart_after_gap = NULL,
-  dispersion_chart_establishment = c("independent", "forced", "shared"),
-  na_ends_run = TRUE,
+  dispersion_chart_establishment = c("forced", "independent", "shared"),
+  na_ends_pattern = TRUE,
   max_exclusions = 0L,
   highlight_exclusions = TRUE,
   mr_screen_max_loops = 1L,
   centre_line_tolerance = 0,
+  rules = NULL,
+  dispersion_rules = NULL,
   floating_median = c("no", "yes", "auto"),
   floating_median_n = 12L,
   plot_chart = TRUE,
@@ -49,8 +51,7 @@ autospc(
   x_pad_end = NULL,
   extend_limits_to = NULL,
   display_window = NULL,
-  r1_col = "orange",
-  r2_col = "steelblue3",
+  chart_palette = NULL,
   floating_median_style = list(colour = "firebrick3", linetype = "longdash", linewidth =
     0.75),
   floating_median_labels = c("last", "all", "gaps", "none"),
@@ -64,7 +65,10 @@ autospc(
   upper_annotation_sf = NULL,
   lower_annotation_sf = NULL,
   annotation_arrows = FALSE,
-  annotation_arrow_curve = 0.3
+  annotation_arrow_curve = 0.3,
+  na_ends_run = deprecated(),
+  r1_col = deprecated(),
+  r2_col = deprecated()
 )
 ```
 
@@ -164,7 +168,12 @@ autospc(
 - shift_rule_threshold:
 
   The minimum number of consecutive points above or below the centre
-  line constituting a shift (or "rule 2") break.
+  line constituting a shift rule break. The algorithm uses it to find
+  shifts, and the highlighted shifts are the same shifts. `NULL`, the
+  default, means 8 where `rules` is `NULL`, and otherwise the shift
+  length of the rule set: 8 for "provost_murray" and "western_electric",
+  9 for "nelson". Giving a rule set and a value other than its shift
+  length gives a warning of class `autospc_shift_rule_mismatch_warning`.
 
 - baseline_only:
 
@@ -227,25 +236,25 @@ autospc(
 - dispersion_chart_establishment:
 
   How the dispersion chart of a pair (the MR chart of "XMR", the S chart
-  of "XbarS") establishes its limits: "independent" - the algorithm runs
-  on the dispersion chart separately from the location chart, so the two
-  charts' limits can change at different points; "forced" - the
+  of "XbarS") establishes its limits: "forced" (the default) - the
   dispersion chart uses the location chart's calculation periods, so its
   limits change where the location chart's do, and in a period where it
   has fewer points with a value than the location chart, its limits are
-  calculated from fewer than `period_min` points; "shared" - each
-  calculation period is extended until both charts have at least
-  `period_min` points with a value in it, and both charts use these
-  periods, so the location chart's limits can differ from those it has
-  with "independent" or "forced". Ignored, with a warning, for a chart
-  type that is not a pair.
+  calculated from fewer than `period_min` points; "independent" - the
+  algorithm runs on the dispersion chart separately from the location
+  chart, so the two charts' limits can change at different points;
+  "shared" - each calculation period is extended until both charts have
+  at least `period_min` points with a value in it, and both charts use
+  these periods, so the location chart's limits can differ from those it
+  has with "independent" or "forced". Ignored, with a warning, for a
+  chart type that is not a pair.
 
   ### SPC Parameters
 
   Parameters that control how centre line and control limits are
   established for each period, and details of how SPC rules are applied
 
-- na_ends_run:
+- na_ends_pattern:
 
   Boolean determining whether a missing point starts a new run, for the
   purpose of the shift rule. TRUE minimises the risk of a false positive
@@ -259,7 +268,9 @@ autospc(
 
 - highlight_exclusions:
 
-  Boolean signifying whether excluded points are greyed out.
+  Boolean signifying whether points excluded from the limits calculation
+  are drawn with an outline, in the colour `chart_palette` gives as
+  `excluded`.
 
 - mr_screen_max_loops:
 
@@ -276,6 +287,38 @@ autospc(
   Minimum difference between a point's vertical position and the centre
   line to count as "on the centre line" for the purposes of shift rule
   breaks
+
+- rules:
+
+  The rules for highlighting rule breaks. `NULL`, the default,
+  highlights rule 1, a point outside the limits, and rule 2, the shift
+  rule. Otherwise the name of a rule set, "provost_murray",
+  "western_electric" or "nelson", or a rule set made by
+  [`rule_set()`](https://horridtom.github.io/autospc/reference/rule_set.md).
+  Every rule set has rule 1 and the shift rule; the set gives the shift
+  rule's id and length, and its other rules. The returned table has a
+  logical column `rule<id>` for each rule, and `highlight` holds the id
+  of the first rule each point breaks. A rule set also gives the default
+  of `shift_rule_threshold`, so it can change where the algorithm
+  re-establishes the limits.
+
+- dispersion_rules:
+
+  The rules for the dispersion chart of a pair (the MR chart of "XMR" or
+  the S chart of "XbarS"): `NULL`, the name of a rule set or a rule set
+  made by
+  [`rule_set()`](https://horridtom.github.io/autospc/reference/rule_set.md),
+  as for `rules`. The dispersion chart always has rule 1, and the shift
+  rule with the id and length `rules` gives it; an MR chart applies the
+  shift rule only where `dispersion_chart_establishment` is
+  "independent". `NULL`, the default, adds no other rules to an MR
+  chart, and all of `rules`' other rules to an S chart. A rule set given
+  adds its rules other than rule 1 and its own shift rule. A rule that
+  has the shift rule's id in `rules`, or the id of a different rule in
+  `rules`, is an error, because the two charts share colour scheme and
+  legend. Ignored, with a warning, for a chart type that is not a pair.
+  The returned table has the dispersion chart's rule columns and
+  `highlight`, prefixed `mr_` or `s_`.
 
 - floating_median:
 
@@ -390,14 +433,19 @@ autospc(
   is checked against the points in the range. The floating median is
   drawn only when the range reaches the end of the data.
 
-- r1_col:
+- chart_palette:
 
-  Highlight colour for breaks of rule 1 (points outside the control
-  limits)
-
-- r2_col:
-
-  Highlight colour for breaks of rule 2 (shifts)
+  The colours of the points, as a character vector named `rule<id>` for
+  each rule's colour, and `excluded` for the outline of an excluded
+  point. The colours given take the place of the defaults of the same
+  name, so one colour can be changed alone. `NULL`, the default, uses
+  the defaults: `rule1` "orange", `rule2` "steelblue3", `rule3`
+  "#009E73", `rule4` "#D55E00", `rule5` "#CC79A7", `rule6` "#882255",
+  `rule7` "#000080", `rule8` "#6A3D9A" and `excluded` "grey55". A rule
+  with a higher id takes a colour from
+  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html).
+  A colour belongs to a rule's id, so under Western Electric's set,
+  whose shift rule is rule 4, the shift is drawn in `rule4`'s colour.
 
 - floating_median_style:
 
@@ -474,6 +522,22 @@ autospc(
 
   Numeric curvature of the annotation arrows
 
+- na_ends_run:
+
+  **\[deprecated\]** Use `na_ends_pattern` instead. It will be removed
+  in autospc 0.5.0.
+
+- r1_col:
+
+  **\[deprecated\]** Use `chart_palette` instead, naming the colour
+  `rule1`. It will be removed in autospc 0.5.0.
+
+- r2_col:
+
+  **\[deprecated\]** Use `chart_palette` instead, naming the colour
+  after the shift rule's id, `rule2` unless the rule set gives another.
+  It will be removed in autospc 0.5.0.
+
 ## Value
 
 With `plot_chart = TRUE` (the default), an `autospc_plot`: a ggplot of
@@ -529,6 +593,17 @@ autospc(
   y = att_all,
   max_exclusions = 3L,
   shift_rule_threshold = 7
+)
+
+
+# highlighting Provost and Murray's five rules
+autospc(
+  ed_attendances_monthly,
+  chart_type = "C'",
+  x = month_start,
+  y = att_all,
+  max_exclusions = 3L,
+  rules = "provost_murray"
 )
 
 ```

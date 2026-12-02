@@ -213,8 +213,9 @@ day 22 onwards.</p>
 <p>A <em>rule-breaking run</em> is a run whose length is greater than or equal to the
 threshold for a shift rule break (<code>shift_rule_threshold</code>), set to <span class="math inline">\(8\)</span> by
 default in <code><a href="../reference/autospc.html">autospc()</a></code>. In Figure <a href="#fig:example-1">3.1</a>, there is a
-rule-breaking run of length 10 starting on day 22. By default, rule-breaking
-runs are highlighted in blue by <code>autospc</code>.</p>
+rule-breaking run of length 10 starting on day 22. By default, <code>autospc</code>
+highlights rule-breaking runs in blue, except for any of their points outside
+the control limits, which are highlighted in orange as breaks of rule 1.</p>
 <p>Runs that are subsets of longer runs with the same end point count here, so for
 example with the default <code>shift_rule_threshold = 8</code>, the run of length 10 in
 Figure <a href="#fig:example-1">3.1</a> actually comprises three rule-breaking runs,

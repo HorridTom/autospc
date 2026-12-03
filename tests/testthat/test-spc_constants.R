@@ -164,3 +164,128 @@ test_that("A3 and B4 are NA for a subgroup size that is missing or below 2", {
   expect_identical(is.na(a3), c(TRUE, TRUE, TRUE, TRUE, FALSE))
   expect_identical(is.na(b4), c(TRUE, TRUE, TRUE, TRUE, FALSE))
 })
+
+
+range_n <- c(2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25)
+
+
+test_that("d2 and D4 for a subgroup of two keep their closed forms", {
+  expect_identical(d2_constant(2), 2 / sqrt(pi))
+  expect_identical(
+    dd4_constant(2),
+    1 + 3 * sqrt(2 * (1 - 2 / pi)) / (2 / sqrt(pi))
+  )
+})
+
+
+test_that("d2 agrees with qcc's table, which gives it to three places", {
+  # qcc 2.7, qcc.options("exp.R.unscaled")
+  qcc_d2 <- c(
+    1.128, 1.693, 2.059, 2.326, 2.534, 2.704, 2.847, 2.970, 3.078, 3.472,
+    3.735, 3.931
+  )
+
+  expect_equal(round(d2_constant(range_n), 3), qcc_d2)
+})
+
+
+test_that("d3 agrees with qcc's table to within 2e-5", {
+  # qcc 2.7, qcc.options("se.R.unscaled"). d3 is not used on its own, so it is
+  # read back from D4 and d2
+  qcc_d3 <- c(
+    0.8525033, 0.8883697, 0.8798108, 0.8640855, 0.8480442, 0.8332108,
+    0.8198378, 0.8078413, 0.7970584, 0.7562217, 0.7286980, 0.7084528
+  )
+
+  d3 <- (dd4_constant(range_n) - 1) * d2_constant(range_n) / 3
+
+  expect_equal(d3, qcc_d3, tolerance = 2e-5)
+})
+
+
+test_that("A2, D3 and D4 agree with Provost and Murray to two places", {
+  # The Health Care Data Guide, Figure 7.3, for subgroups of 2 to 10. D3 is
+  # blank there for subgroups up to 6, where 2 - D4 is below zero
+  n <- 2:10
+  published_a2 <- c(1.88, 1.02, 0.73, 0.58, 0.48, 0.42, 0.37, 0.34, 0.31)
+  published_d4 <- c(3.27, 2.57, 2.28, 2.11, 2.00, 1.92, 1.86, 1.82, 1.78)
+  published_d3 <- c(0.08, 0.14, 0.18, 0.22)
+
+  d4 <- dd4_constant(n)
+
+  expect_equal(round(aa2_constant(n), 2), published_a2)
+  expect_equal(round(d4, 2), published_d4)
+  expect_equal(round(2 - d4[n >= 7], 2), published_d3)
+  expect_true(all(2 - d4[n <= 6] < 0))
+})
+
+
+test_that("the mean square range of two observations is 2 by integration", {
+  # The range of two observations is half-normal with mean square 2, which
+  # checks the numerical integration on the one size with a closed form
+  expect_equal(range_mean_square(2), 2, tolerance = 1e-9)
+  expect_equal(range_mean(2), 2 / sqrt(pi), tolerance = 1e-9)
+})
+
+
+test_that("the mean square range agrees with nested integrate() calls", {
+  # The same probability integrated over y < x directly, as an integral over y
+  # of an integral over x, without the turn through 45 degrees or Simpson's
+  # rule
+  nested <- function(n) {
+    inner <- function(y) {
+      vapply(y, function(y_value) {
+        stats::integrate(function(x) {
+          1 - stats::pnorm(x)^n -
+            stats::pnorm(y_value, lower.tail = FALSE)^n +
+            (stats::pnorm(x) - stats::pnorm(y_value))^n
+        }, lower = y_value, upper = Inf, rel.tol = 1e-11)$value
+      }, numeric(1))
+    }
+
+    2 * stats::integrate(inner, -Inf, Inf, rel.tol = 1e-10)$value
+  }
+
+  for (n in c(10, 50, 1000)) {
+    expect_equal(range_mean_square(n), nested(n), tolerance = 1e-9, info = n)
+  }
+})
+
+
+test_that("the option rounds d2, A2 and D4 to three places", {
+  exact_d2 <- d2_constant(range_n)
+  exact_a2 <- aa2_constant(range_n)
+  exact_d4 <- dd4_constant(range_n)
+
+  previous <- options(autospc.rounded_constants = TRUE)
+  on.exit(options(previous))
+
+  expect_identical(d2_constant(range_n), round(exact_d2, 3))
+  expect_identical(aa2_constant(range_n), round(exact_a2, 3))
+  expect_identical(dd4_constant(range_n), round(exact_d4, 3))
+})
+
+
+test_that("each subgroup size in a vector gets its own constants", {
+  n <- c(5, 3, 5, 25, 3)
+
+  expect_identical(d2_constant(n), d2_constant(c(5, 3, 5, 25, 3)))
+  expect_identical(aa2_constant(n)[c(1, 3)], rep(aa2_constant(5), 2))
+  expect_identical(dd4_constant(n)[c(2, 5)], rep(dd4_constant(3), 2))
+})
+
+
+test_that("range constants are NA for a size that is missing or below 2", {
+  n <- c(NA, -1, 0, 1, 2, 5)
+
+  expect_no_warning(d2 <- d2_constant(n))
+  expect_no_warning(a2 <- aa2_constant(n))
+  expect_no_warning(d4 <- dd4_constant(n))
+
+  expected <- c(TRUE, TRUE, TRUE, TRUE, FALSE, FALSE)
+  expect_identical(is.na(d2), expected)
+  expect_identical(is.na(a2), expected)
+  expect_identical(is.na(d4), expected)
+
+  expect_identical(d2_constant(c(NA, 1)), c(NA_real_, NA_real_))
+})

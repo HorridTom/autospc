@@ -196,17 +196,11 @@ check_range_subgroup_sizes <- function(data) {
     dplyr::pull(n)
 
   if (length(sizes) > 1L) {
-    # "3, 4 and 5"
-    listed <- paste(
-      paste(utils::head(sizes, -1L), collapse = ", "),
-      utils::tail(sizes, 1L),
-      sep = " and "
-    )
-
     stop(
       paste0(
         "For XbarR, Xbar(R) and R charts, every subgroup must have the same ",
-        "number of measurements. The subgroups here have ", listed,
+        "number of measurements. The subgroups here have ",
+        list_with_and(sizes),
         " measurements. For subgroups of ",
         "different sizes, use chart_type \"XbarS\", \"Xbar\" or \"S\"."
       ),
@@ -260,6 +254,17 @@ round_counts.autospc_chart_r <- function(chart) {
 }
 
 
+#' The rules other than rule 1 and the shift the R chart gets
+#'
+#' All of the location chart's.
+#'
+#' @return A list of `autospc_rule` objects.
+#' @noRd
+default_dispersion_rules.autospc_chart_r <- function(chart, rules) {
+  return(rules$rules)
+}
+
+
 #' Aggregate data for analysis
 #'
 #' One row per subgroup, holding its mean `y`, size `n` and range `r`, then a
@@ -287,6 +292,25 @@ prepare_data.autospc_chart_r <- function(chart) {
   chart$data <- dplyr::rename(chart$data, series = r)
 
   return(chart)
+}
+
+
+#' The rows of a prepared R series that hold an observation
+#'
+#' With `location = TRUE`, the rows where the Xbar(R) chart has a value. An R
+#' series keeps the subgroup means in `y`, so these are the rows where `y` is
+#' not missing.
+#'
+#' @return A logical vector, one element per row of `data`.
+#' @noRd
+observed_rows.autospc_chart_r <- function(chart,
+                                          data,
+                                          location = FALSE) {
+  if (location) {
+    return(!is.na(data$y))
+  }
+
+  return(NextMethod())
 }
 
 
@@ -348,6 +372,22 @@ limit_bounds.autospc_chart_r <- function(chart) {
 #' @noRd
 limits_table_columns.autospc_chart_r <- function(chart) {
   return(c("y", "n"))
+}
+
+
+#' The R chart's columns in the wide table of an XbarR pair
+#'
+#' The subgroup ranges and their centre line and limits, as `subgroup_r`,
+#' `r_cl`, `r_ucl` and `r_lcl`, and its rule columns and `highlight`, prefixed
+#' `r_`.
+#'
+#' @return named character vector
+#' @noRd
+paired_columns.autospc_chart_r <- function(chart) {
+  return(c(
+    subgroup_r = "series", r_cl = "cl", r_ucl = "ucl", r_lcl = "lcl",
+    paired_rule_columns(chart, prefix = "r_")
+  ))
 }
 
 

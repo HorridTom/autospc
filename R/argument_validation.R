@@ -132,6 +132,25 @@ validate_algorithm_parameters <- function(arguments,
 }
 
 
+#' Join values into a list for a message, the last two joined by "and"
+#'
+#' @param values A character or numeric vector.
+#'
+#' @return string, such as "3, 4 and 5"; the one value where there is one
+#' @noRd
+list_with_and <- function(values) {
+  if (length(values) < 2L) {
+    return(paste(values))
+  }
+
+  return(paste(
+    paste(utils::head(values, -1L), collapse = ", "),
+    utils::tail(values, 1L),
+    sep = " and "
+  ))
+}
+
+
 #' Warn that an argument for the dispersion chart has no effect on a chart type
 #'
 #' Called by `autospc()` and `facet_stages()` when the caller set
@@ -150,9 +169,9 @@ warn_pair_argument_ignored <- function(argument,
   if (!chart_type %in% names(autospc_pair_types())) {
     rlang::warn(
       paste0(
-        "`", argument, "` applies only to the pairs \"",
-        paste(names(autospc_pair_types()), collapse = "\" and \""),
-        "\", so it is ignored for chart_type = \"", chart_type, "\"."
+        "`", argument, "` applies only to the pairs ",
+        list_with_and(paste0("\"", names(autospc_pair_types()), "\"")),
+        ", so it is ignored for chart_type = \"", chart_type, "\"."
       ),
       class = paste0("autospc_", argument, "_ignored_warning")
     )

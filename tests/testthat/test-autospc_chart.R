@@ -12,6 +12,7 @@ factory_classes <- c(
   "MR" = "autospc_chart_mr",
   "Xbar" = "autospc_chart_xbar",
   "S" = "autospc_chart_s",
+  "Xbar(R)" = "autospc_chart_xbar_r",
   "R" = "autospc_chart_r"
 )
 
@@ -551,8 +552,8 @@ test_that("each pair is followed by its halves, then the other chart types", {
   expect_identical(
     autospc_chart_types(),
     c(
-      "XMR", "X", "MR", "XbarS", "Xbar", "S", "R", "C", "C'", "P", "P'", "U",
-      "U'"
+      "XMR", "X", "MR", "XbarS", "Xbar", "S", "XbarR", "Xbar(R)", "R", "C",
+      "C'", "P", "P'", "U", "U'"
     )
   )
 })

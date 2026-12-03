@@ -113,6 +113,20 @@
 
 ## New features
 
+* **XbarR charts** (#75). `chart_type = "XbarR"` draws an Xbar chart of subgroup
+  means above an R chart of subgroup ranges, both with limits from the mean
+  range, following Provost and Murray, *The Health Care Data Guide*, Figure 7.3.
+  Each half can be drawn on its own, as `"Xbar(R)"` and `"R"`. The data is
+  either one row per measurement, the rows sharing an `x` forming a subgroup, or
+  one row per subgroup with its mean `y`, size `n` and range in the new argument
+  `r`, each `x` once. Every subgroup must be the same size, of at least two;
+  subgroups of more than ten give a warning suggesting XbarS. The constants A2
+  and D4 are worked out for any subgroup size, by numerical integration, and
+  rounded to three decimal places with
+  `options(autospc.rounded_constants = TRUE)`. The R chart's columns in the
+  table are `subgroup_r`, `r_cl`, `r_ucl`, `r_lcl` and its rule columns prefixed
+  `r_`.
+
 * **Rule sets: `rule_set()`, `zone_rule()`, `trend_rule()` and
   `alternating_rule()`** (#160). `rule_set()` gives one of three named sets of
   rules for highlighting rule breaks - "provost_murray", "western_electric" and

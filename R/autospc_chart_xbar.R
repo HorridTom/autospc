@@ -383,13 +383,26 @@ label_accuracy.autospc_chart_xbar <- function(chart,
 
 #' Lower and upper ends of the y axis
 #'
-#' The lowest and highest point or limit, each moved a tenth of its value away
-#' from the data, whatever its sign.
+#' See `subgroup_mean_axis_range()`, shared with the Xbar(R) chart.
 #'
 #' @return list of two numbers, low and high
 #' @noRd
 y_axis_range.autospc_chart_xbar <- function(chart,
                                             data) {
+  return(subgroup_mean_axis_range(data))
+}
+
+
+#' Lower and upper ends of the y axis of a chart of subgroup means
+#'
+#' The lowest and highest point or limit, each moved a tenth of its value away
+#' from the data, whatever its sign. Shared by the Xbar and Xbar(R) charts.
+#'
+#' @param data The chart's data, with columns `series`, `lcl` and `ucl`.
+#'
+#' @return list of two numbers, low and high
+#' @noRd
+subgroup_mean_axis_range <- function(data) {
   low <- min(data$lcl,
     data$series,
     na.rm = TRUE

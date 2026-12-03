@@ -158,6 +158,55 @@ An aggregated row with a mean and a size of two or more, but no standard
 deviation, is plotted on the Xbar chart with control limits, and is not plotted
 on the S chart.
 
+# XbarR charts (and their components, Xbar(R) and R charts)
+
+The XbarR chart is the other common chart for continuous measurements taken in
+subgroups. The location chart, Xbar(R), plots each subgroup's mean, as the Xbar
+chart does, and the dispersion chart, R, plots each subgroup's range. The limits
+of both come from the mean of the ranges, following Provost and Murray, *The
+Health Care Data Guide*, Figure 7.3. "Xbar(R)" and "XbarR" differ from "Xbar"
+and "XbarS" only in that: the Xbar chart of "XbarS" takes its limits from the
+subgroup standard deviations.
+
+An XbarR chart needs every subgroup to be the same size, of at least two, and is
+most useful for subgroups of up to ten. Subgroups of differing sizes cause an
+error, as do subgroups of one, which have no range:
+
+> For XbarR, Xbar(R) and R charts, every subgroup must have the same number of
+> measurements. The subgroups here have 4 and 5 measurements. For subgroups of
+> different sizes, use chart_type "XbarS", "Xbar" or "S".
+
+Subgroups of more than ten measurements give a warning suggesting the XbarS
+chart. The sizes are those of the subgroups that have a value, so a subgroup
+that is missing does not count.
+
+## Observation-level data (no `n` or `r` specified)
+
+If neither `n` nor `r` is specified, each row is one measurement, `y`. `y` must
+be of type `integer` or `double`, and *autospc* computes each subgroup's mean,
+size and range from the rows that share its `x`. A measurement with no value
+leaves its subgroup missing, unless `aggregation_na_rm = TRUE`, which leaves the
+measurement out and so makes its subgroup smaller than the others, an error.
+
+## Aggregated data (`n` and `r` specified)
+
+If `n` and `r` are specified, each row is one subgroup: `y` is the mean of its
+measurements, `n` their number and `r` their range. All three must be of type
+`integer` or `double`, and neither `n` nor `r` may be negative. The two must be
+specified together, as `n` and `s` must for the XbarS chart, and a column
+called `n` or `r` in the data is used without being specified.
+
+Unlike the XbarS chart, each `x` may appear only once. The range of two
+subgroups taken together depends on their largest and smallest measurements,
+which the summaries do not hold, so rows that share an `x` cannot be combined:
+
+> For XbarR, Xbar(R) and R charts given one row per subgroup, x must be unique:
+> the range of two subgroups taken together cannot be worked out from their
+> summaries. Give one row per subgroup, or the individual measurements.
+
+A non-whole-number subgroup size is rounded with a warning, as for the XbarS
+chart.
+
 # C and C' charts
 
 The data columns required for C and C' charts are as follows:
@@ -331,6 +380,8 @@ summary_df <- data.frame(
     "X / MR / XMR",
     "Xbar / S / XbarS (observation level)",
     "Xbar / S / XbarS (aggregated)",
+    "Xbar(R) / R / XbarR (observation level)",
+    "Xbar(R) / R / XbarR (aggregated, one row per x)",
     "C / C'",
     "P / P' (observation level)",
     "P / P' (aggregated)",
@@ -338,6 +389,8 @@ summary_df <- data.frame(
   ),
   `y type(s) accepted` = c(
     "`integer`, `double`",
+    "`integer`, `double`",
+    "`integer`, `double` (the subgroup mean)",
     "`integer`, `double`",
     "`integer`, `double` (the subgroup mean)",
     paste(
@@ -362,6 +415,11 @@ summary_df <- data.frame(
       "non-integer doubles are rounded with a warning)"
     ),
     "not used",
+    paste(
+      "`integer`, `double` (the subgroup size, the same for every subgroup;",
+      "whole numbers only; non-integer doubles are rounded with a warning)"
+    ),
+    "not used",
     "not used",
     paste(
       "`integer`, `double` (whole numbers only; non-integer doubles are",
@@ -373,6 +431,21 @@ summary_df <- data.frame(
     "not used",
     "not used",
     "`integer`, `double` (the subgroup's sample standard deviation)",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used"
+  ),
+  # In quotes rather than backticks: a backtick followed by "r " reads as
+  # inline R code to tools that scan R Markdown, such as renv
+  "r type(s) accepted" = c(
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "`integer`, `double` (the subgroup's range)",
     "not used",
     "not used",
     "not used",

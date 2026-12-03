@@ -407,7 +407,12 @@ autospc(
 
 - x_break:
 
-  Optional numeric specifying spacing of horizontal axis breaks.
+  Optional spacing of the breaks on the horizontal axis, counted from
+  the start of the axis. A number, in the units of the axis, i.e. days
+  where x holds dates; a difftime where x holds date-times; or, where x
+  holds dates or date-times, text naming an interval, such as "month",
+  "3 months" or "1 year", keeping breaks on the same day of each month
+  or year.
 
 - x_date_format:
 

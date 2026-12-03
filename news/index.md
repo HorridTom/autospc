@@ -185,6 +185,14 @@
   the same name. A colour belongs to a rule’s id, so under Western
   Electric’s set the shift, rule 4, is drawn in rule 4’s colour.
 
+- **`x_break` can be text naming an interval, such as “month”, “3
+  months” or “1 year”, where x holds dates or date-times** (#95). The
+  breaks then stay on the same day of each month or year, where a number
+  of days drifts: on monthly data starting on 2015-06-01,
+  `x_break = 365` gives 2016-05-31, 2017-05-31 and so on, and
+  `x_break = "1 year"` gives 1 June each year. Text is an error where x
+  holds numbers.
+
 ### Bug fixes
 
 - A pair with too few points to form a period, with

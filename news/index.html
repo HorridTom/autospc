@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autospc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9002</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9003</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,6 +92,7 @@
 <li><p><strong><code>rules</code>, in <code><a href="../reference/autospc.html">autospc()</a></code> and <code><a href="../reference/facet_stages.html">facet_stages()</a></code>, chooses the rules that are highlighted</strong> (#160): the name of a rule set, or a set made by <code><a href="../reference/rule_set.html">rule_set()</a></code>. The default, <code>NULL</code>, highlights rule 1 and the shift rule, as before. The trend rule is not applied to the P, P’, U and U’ charts, whose limits vary within a period, nor to the Xbar and S charts where the subgroup sizes differ.</p></li>
 <li><p><strong><code>dispersion_rules</code>, in <code><a href="../reference/autospc.html">autospc()</a></code>, chooses the rules of the dispersion chart of a pair</strong> (#160): the name of a rule set, or a set made by <code><a href="../reference/rule_set.html">rule_set()</a></code>. The dispersion chart always has rule 1, and the shift rule as <code>rules</code> gives it (on an MR chart only under “independent”). The default, <code>NULL</code>, adds no other rules to an MR chart and all of <code>rules</code>’ other rules to an S chart. A rule set given adds its other rules; one whose id is the shift rule’s in <code>rules</code>, or a different rule’s, is an error, because the two charts share their colours and legend. The legend shows the rules applied on either chart, and the caption names those applied on the location chart but not on the dispersion chart, for example “MR chart: Rule 2 (Shift) not applied”. <code>dispersion_rules</code> is ignored, with a warning, for a chart type that is not a pair.</p></li>
 <li><p><strong><code>chart_palette</code>, in <code><a href="../reference/autospc.html">autospc()</a></code> and <code><a href="../reference/facet_stages.html">facet_stages()</a></code>, sets the colours of the points</strong> (#160): a character vector named <code>rule&lt;id&gt;</code> for each rule’s colour and <code>excluded</code> for the outline of an excluded point. The colours given take the place of the defaults of the same name. A colour belongs to a rule’s id, so under Western Electric’s set the shift, rule 4, is drawn in rule 4’s colour.</p></li>
+<li><p><strong><code>x_break</code> can be text naming an interval, such as “month”, “3 months” or “1 year”, where x holds dates or date-times</strong> (#95). The breaks then stay on the same day of each month or year, where a number of days drifts: on monthly data starting on 2015-06-01, <code>x_break = 365</code> gives 2016-05-31, 2017-05-31 and so on, and <code>x_break = "1 year"</code> gives 1 June each year. Text is an error where x holds numbers.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-0-3-0-9001">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-3-0-9001"></a></h3>

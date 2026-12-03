@@ -58,7 +58,7 @@ facet_stages(
   period_min = 24,
   max_exclusions = 3L,
   use_caption = FALSE,
-  x_break = 91.25,
+  x_break = "3 months",
   x_date_format = "%Y-%b",
   extend_limits_to = as.Date("2018-04-01"),
   upper_annotation_sf = 0.825
@@ -412,7 +412,7 @@ autospc(
   y = att_all,
   max_exclusions = 3L,
   verbosity = 1,
-  x_break = 365,
+  x_break = "1 year",
   x_date_format = "%Y-%b",
   point_size = 1L
 )

@@ -23,11 +23,11 @@ rounded_constants_enabled <- function() {
 #' d2 for subgroups of the given sizes
 #'
 #' The mean range of n observations from a normal distribution, in standard
-#' deviations, so an estimate of the standard deviation is the mean range over
-#' it. For a subgroup of two the range is half-normal, which gives the closed
-#' form 2 / sqrt(pi); larger subgroups have no closed form, and the value is
-#' worked out by numerical integration in `range_mean()`. Rounded to three
-#' decimal places where `autospc.rounded_constants` is TRUE.
+#' deviations, so the standard deviation can be estimated as the mean range
+#' divided by d2. For a subgroup of two the range is half-normal, which gives
+#' the closed form 2 / sqrt(pi); larger subgroups have no closed form, and the
+#' value is worked out by numerical integration in `range_mean()`. Rounded to
+#' three decimal places where `autospc.rounded_constants` is TRUE.
 #'
 #' @param n Subgroup sizes. The default, 2, is the moving range's.
 #'
@@ -52,9 +52,9 @@ d2_constant <- function(n = 2) {
 #' from a normal distribution, in standard deviations.
 #'
 #' Rounded to three decimal places where `autospc.rounded_constants` is TRUE.
-#' The exact value is rounded, rather than one worked out from the rounded d2
-#' and d3, which would give 3.269 for a subgroup of two in place of the
-#' published 3.267.
+#' It is the exact value that is rounded, not a value worked out from the
+#' rounded d2 and d3: for a subgroup of two the first gives 3.267 and the second
+#' 3.269.
 #'
 #' @param n Subgroup sizes. The default, 2, is the moving range's.
 #'

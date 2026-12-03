@@ -128,7 +128,7 @@ facet_stages <- function(data,
   }
 
   # Construct one chart from the whole series. It is not analysed: it is
-  # constructed for chart$data, which has the columns renamed to x, y, n and s,
+  # constructed for chart$data, which has the columns renamed to x, y, n, s and r,
   # has been checked against the column requirements for the chart type, and has
   # any counts rounded. Doing this here means each of those happens once per
   # call rather than once per facet. aggregation_na_rm is the only chart
@@ -140,6 +140,7 @@ facet_stages <- function(data,
     y = column_name_of(column_exprs, field = "y"),
     n = column_name_of(column_exprs, field = "n"),
     s = column_name_of(column_exprs, field = "s"),
+    r = column_name_of(column_exprs, field = "r"),
     aggregation_na_rm = arguments$aggregation_na_rm
   )
 
@@ -173,7 +174,7 @@ facet_stages <- function(data,
     data_splits_list,
     function(split) {
       # The split came from the chart of the whole series, so its columns are
-      # already named x, y, n and s.
+      # already named x, y, n, s and r.
       facet <- rlang::exec(build_charts,
         chart_type = facet_chart_type,
         data = split,
@@ -181,6 +182,7 @@ facet_stages <- function(data,
         y = "y",
         n = "n",
         s = "s",
+        r = "r",
         dispersion_rules = arguments$dispersion_rules,
         !!!chart_args
       )

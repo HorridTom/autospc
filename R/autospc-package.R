@@ -102,6 +102,7 @@ utils::globalVariables(c(
   "prev_value",
   "prev_x",
   "previous_x",
+  "r",
   "restart",
   "row_index",
   "rule1",

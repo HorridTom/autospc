@@ -146,7 +146,7 @@ autospc_chart_types <- function() {
     c(pair, unname(pair_types[[pair]]))
   }))
 
-  chart_types <- c(paired, "C", "C'", "P", "P'", "U", "U'")
+  chart_types <- c(paired, "R", "C", "C'", "P", "P'", "U", "U'")
 
   return(chart_types)
 }
@@ -199,6 +199,7 @@ build_charts <- function(chart_type,
                          y,
                          n,
                          s,
+                         r,
                          dispersion_rules = NULL,
                          ...) {
   chart_types <- autospc_pair_types()[[chart_type]]
@@ -222,6 +223,7 @@ build_charts <- function(chart_type,
       y = y,
       n = n,
       s = s,
+      r = r,
       ...
     )
   })
@@ -345,9 +347,10 @@ location_component <- function(items) {
 
 #' Create an autospc_chart object of the class given by chart_type
 #'
-#' Only the P, P', U, U', Xbar and S branches use `n`, and only the Xbar and S
-#' branches use `s`. R does not evaluate an argument that nothing looks at, so
-#' either may be left out for the other chart types.
+#' Only the P, P', U, U', Xbar, S and R branches use `n`, only the Xbar and S
+#' branches use `s`, and only the R branch uses `r`. R does not evaluate an
+#' argument that nothing looks at, so any of them may be left out for the other
+#' chart types.
 #'
 #' The final `stop()` is the default branch. Without it a chart type with no
 #' matching branch would return NULL without printing anything.
@@ -360,6 +363,7 @@ autospc_chart <- function(chart_type,
                           y,
                           n,
                           s,
+                          r,
                           ...) {
   autospc_chart_object <- switch(chart_type,
     "C" = autospc_chart_c(data = data, x = x, y = y, ...),
@@ -372,6 +376,7 @@ autospc_chart <- function(chart_type,
     "MR" = autospc_chart_mr(data = data, x = x, y = y, ...),
     "Xbar" = autospc_chart_xbar(data = data, x = x, y = y, n = n, s = s, ...),
     "S" = autospc_chart_s(data = data, x = x, y = y, n = n, s = s, ...),
+    "R" = autospc_chart_r(data = data, x = x, y = y, n = n, r = r, ...),
     stop("No autospc_chart class for chart_type: ", chart_type, call. = FALSE)
   )
 

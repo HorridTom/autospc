@@ -191,11 +191,15 @@ validate_subgroup_columns <- function(data) {
 
 #' Round the subgroup sizes to whole numbers
 #'
-#' Only where the data carries a subgroup size column.
+#' Only where the data carries a subgroup size column. Shared with the R chart.
+#'
+#' @param data The chart's data.
+#' @param chart_names The chart types the warning names.
 #'
 #' @return `data`, with `n` rounded
 #' @noRd
-round_subgroup_sizes <- function(data) {
+round_subgroup_sizes <- function(data,
+                                 chart_names = "Xbar, S and XbarS") {
   if (!"n" %in% colnames(data)) {
     return(data)
   }
@@ -203,9 +207,9 @@ round_subgroup_sizes <- function(data) {
   return(round_count_column(
     data = data,
     column = "n",
-    message = paste(
-      "At least one element of n has non-zero fractional part. Rounding to",
-      "the nearest whole number.\nXbar, S and XbarS charts require n to be a",
+    message = paste0(
+      "At least one element of n has non-zero fractional part. Rounding to ",
+      "the nearest whole number.\n", chart_names, " charts require n to be a ",
       "subgroup size, i.e. whole numbers only."
     )
   ))

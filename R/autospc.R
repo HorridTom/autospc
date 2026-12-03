@@ -13,8 +13,8 @@
 #' @param y Name of column (passed using tidyselect semantics) to use as:
 #' \itemize{
 #'  \item the variable to be plotted for XMR charts,
-#'  \item the measurement for XbarS charts or, where `n` and `s` are given, the
-#'  mean of the measurements each row summarises,
+#'  \item the measurement for XbarS and R charts or, where `n` and `s` (or `n`
+#'  and `r`) are given, the mean of the measurements each row summarises,
 #'  \item count (plotted on the vertical axis) for C and C' charts,
 #'  \item numerator of the proportion (plotted on the vertical axis) for P and
 #'  P' charts,
@@ -24,7 +24,7 @@
 #'  details.
 #' @param n Name of column (passed using tidyselect semantics) to use as
 #' denominator for P and P' charts, as the area of opportunity each count was
-#' made over for U and U' charts, and for XbarS charts as the number of
+#' made over for U and U' charts, and for XbarS and R charts as the number of
 #' measurements each row summarises. For U and U' charts `n` need not be a whole
 #' number, and its unit sets the unit of the rate: for infections per 1,000
 #' central line days, `n` is the number of central line days divided by 1,000.
@@ -37,6 +37,12 @@
 #' \cr
 #' See \code{vignette("data-requirements", package = "autospc")} for more
 #' details.
+#' @param r Name of column (passed using tidyselect semantics) holding the
+#' range of the measurements each row summarises, the largest minus the
+#' smallest, for R charts. Data given this way must have one row per subgroup.
+#' \cr
+#' See \code{vignette("data-requirements", package = "autospc")} for more
+#' details.
 #' @param aggregation_na_rm Boolean controlling what happens to an observation
 #' with no value when aggregating into subgroups. FALSE, the default, makes the
 #' whole subgroup missing. TRUE discards the observation and forms the subgroup
@@ -46,8 +52,8 @@
 #' subgroup is discarded the subgroup itself is missing. Has no effect on data
 #' that is already one row per subgroup, or on X and MR charts.
 #' @param chart_type The type of chart you wish to plot. Must must have length
-#' one. Available options are: "XMR", "X", "MR", "XbarS", "Xbar", "S", "C",
-#' "C'", "P", "P'", "U", "U'".
+#' one. Available options are: "XMR", "X", "MR", "XbarS", "Xbar", "S", "R",
+#' "C", "C'", "P", "P'", "U", "U'".
 #'
 #' ## Algorithm Parameters
 #' Parameters that control behaviour of the algorithm used to re-establish
@@ -335,6 +341,7 @@ autospc <- function(data,
                     y,
                     n,
                     s,
+                    r,
                     aggregation_na_rm = FALSE,
                     chart_type = NULL,
                     ## Algorithm Parameters
@@ -420,6 +427,7 @@ autospc <- function(data,
   y_name <- resolve_column_name(rlang::enquo(y), fallback = "y")
   n_name <- resolve_column_name(rlang::enquo(n), fallback = "n")
   s_name <- resolve_column_name(rlang::enquo(s), fallback = "s")
+  r_name <- resolve_column_name(rlang::enquo(r), fallback = "r")
 
   # `[[` gives NULL for a column that is not in the data, which the checks
   # below report
@@ -486,6 +494,7 @@ autospc <- function(data,
     y = y_name,
     n = n_name,
     s = s_name,
+    r = r_name,
     dispersion_rules = arguments$dispersion_rules,
     !!!chart_args
   )

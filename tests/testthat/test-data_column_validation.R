@@ -265,7 +265,8 @@ build_from_columns <- function(df,
     x = "x",
     y = "y",
     n = "n",
-    s = "s"
+    s = "s",
+    r = "r"
   )
 }
 

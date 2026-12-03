@@ -127,13 +127,17 @@ facet_stages <- function(data,
     chart_type
   }
 
+  # The whole series and each stage can each raise the same warning while they
+  # are built and analysed; it is given once
+  once <- warn_once()
+
   # Construct one chart from the whole series. It is not analysed: it is
-  # constructed for chart$data, which has the columns renamed to x, y, n, s and r,
-  # has been checked against the column requirements for the chart type, and has
-  # any counts rounded. Doing this here means each of those happens once per
+  # constructed for chart$data, which has the columns renamed to x, y, n, s and
+  # r, has been checked against the column requirements for the chart type, and
+  # has any counts rounded. Doing this here means each of those happens once per
   # call rather than once per facet. aggregation_na_rm is the only chart
   # parameter passed, because it is the only one that affects chart$data.
-  whole_series <- autospc_chart(
+  whole_series <- once(autospc_chart(
     chart_type = chart_type,
     data = data,
     x = column_name_of(column_exprs, field = "x"),
@@ -142,7 +146,7 @@ facet_stages <- function(data,
     s = column_name_of(column_exprs, field = "s"),
     r = column_name_of(column_exprs, field = "r"),
     aggregation_na_rm = arguments$aggregation_na_rm
-  )
+  ))
 
   check_x_type(whole_series$data$x)
 
@@ -150,7 +154,7 @@ facet_stages <- function(data,
 
   # The split points count points in the analysed series, so the series is
   # aggregated and put in x order before it is split.
-  whole_series <- order_series(aggregate_data(whole_series))
+  whole_series <- once(order_series(aggregate_data(whole_series)))
 
   df_rn <- whole_series$data
 
@@ -170,7 +174,7 @@ facet_stages <- function(data,
     split_at = split_at
   )
 
-  charts <- lapply(
+  charts <- once(lapply(
     data_splits_list,
     function(split) {
       # The split came from the chart of the whole series, so its columns are
@@ -189,7 +193,7 @@ facet_stages <- function(data,
 
       return(location_component(analyse_charts(facet)))
     }
-  )
+  ))
 
   # The facets take their names from split_at where it has them, and their
   # positions where it does not.

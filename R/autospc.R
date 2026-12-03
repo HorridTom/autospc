@@ -494,8 +494,12 @@ autospc <- function(data,
     warn_pair_argument_ignored("dispersion_rules", chart_type)
   }
 
+  # The two charts of a pair can each raise the same warning while they are
+  # built, analysed and drawn; it is given once
+  once <- warn_once()
+
   # Build the chart objects: one chart, or a pair.
-  charts <- rlang::exec(build_charts,
+  charts <- once(rlang::exec(build_charts,
     chart_type = chart_type,
     data = data,
     x = x_name,
@@ -505,10 +509,10 @@ autospc <- function(data,
     r = r_name,
     dispersion_rules = arguments$dispersion_rules,
     !!!chart_args
-  )
+  ))
 
   # Run the analysis
-  charts <- analyse_charts(charts)
+  charts <- once(analyse_charts(charts))
 
   # Resolve visualisation parameters, based on chart type. The chart asked is
   # the one drawn in the main panel: the location chart of a pair, or the only
@@ -529,8 +533,8 @@ autospc <- function(data,
     return(charts_as_table(charts = charts))
   }
 
-  return(autospc_plot(
+  return(once(autospc_plot(
     charts = charts,
     visualisation_params = visualisation_params
-  ))
+  )))
 }

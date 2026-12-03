@@ -186,6 +186,13 @@
   period starting at the same point. Each display period is joined to the
   calculation period before it within its own stage only.
 
+* A warning about the data is given once in each call of `autospc()` or
+  `facet_stages()`, where before a pair gave it once for each of its two
+  charts and `facet_stages()` once for the whole series and again for each
+  stage. This applies, for example, to the warnings about rounding
+  non-whole-number counts and subgroup sizes, and about the packages missing
+  for `basic_annotations = FALSE`.
+
 # autospc 0.3.0
 
 This release adds U and U' charts, restarts of the algorithm (forced, and after

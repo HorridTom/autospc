@@ -28,7 +28,7 @@
 #'   x = month_start,
 #'   y = att_all,
 #'   max_exclusions = 3L,
-#'   x_break = 365
+#'   x_break = "1 year"
 #' )
 #'
 #' @export

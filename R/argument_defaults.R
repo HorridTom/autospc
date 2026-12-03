@@ -67,6 +67,8 @@ autospc_flag_arguments <- function() {
 #'   \item `number` — any single finite number
 #'   \item `axis_value` — a single value of whatever type the horizontal axis
 #'     holds, which is not restricted to numbers
+#'   \item `axis_step` — an `axis_value`, or text naming a calendar interval,
+#'     such as "3 months"
 #'   \item `axis_window` — two values on the horizontal axis, either of which
 #'     may be NA
 #'   \item `axis_values` — one or more values on the horizontal axis, none NA
@@ -96,7 +98,7 @@ autospc_numeric_arguments <- function() {
     upper_annotation_sf = "number",
     lower_annotation_sf = "number",
     override_y_lim = "axis_range",
-    x_break = "axis_value",
+    x_break = "axis_step",
     x_pad_end = "axis_value",
     extend_limits_to = "axis_value",
     display_window = "axis_window",

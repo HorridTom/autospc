@@ -311,7 +311,11 @@ that end as the chart would have set it. A range that would leave a data
 point outside the axis is an error; however, control limits and annotations
 may fall outside the range.}
 
-\item{x_break}{Optional numeric specifying spacing of horizontal axis breaks.}
+\item{x_break}{Optional spacing of the breaks on the horizontal axis,
+counted from the start of the axis. A number, in the units of the axis, i.e.
+days where x holds dates; a difftime where x holds date-times; or, where
+x holds dates or date-times, text naming an interval, such as "month",
+"3 months" or "1 year", keeping breaks on the same day of each month or year.}
 
 \item{x_date_format}{Optional string format for date labels on horizontal
 axis. Passed to scales::date_format.}

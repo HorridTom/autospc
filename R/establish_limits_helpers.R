@@ -550,16 +550,19 @@ segment_floating_median <- function(segment_table,
 
   if (points < floating_median_n) {
     if (warn) {
-      warning(paste0(
-        "A floating median is taken over the last ", floating_median_n,
-        " points that have a value, and ",
-        if (restarted) {
-          "the segment of this series after its last restart has "
-        } else {
-          "this series has "
-        },
-        points, ". No floating median is drawn."
-      ))
+      rlang::warn(
+        paste0(
+          "A floating median is taken over the last ", floating_median_n,
+          " points that have a value, and ",
+          if (restarted) {
+            "the segment of this series after its last restart has "
+          } else {
+            "this series has "
+          },
+          points, ". No floating median is drawn."
+        ),
+        class = "autospc_floating_median_warning"
+      )
     }
 
     return(no_median)

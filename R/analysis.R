@@ -6,7 +6,8 @@
 #' it, for each chart in turn. For a pair whose `dispersion_chart_establishment`
 #' is not "independent", the location chart is analysed first, and its
 #' calculation periods are recorded in `location_periods` on the dispersion
-#' chart.
+#' chart. The dispersion chart of a pair is analysed by
+#' `analyse_dispersion_chart()`.
 #'
 #' @param charts A list of `autospc_chart` objects, as `build_charts()` gives
 #'   them.
@@ -21,7 +22,14 @@ analyse_charts <- function(charts) {
     charts$dispersion$location_periods <- calculation_periods(
       charts$location$result$table
     )
-    charts$dispersion <- analyse_chart(charts$dispersion)
+    charts$dispersion <- analyse_dispersion_chart(charts$dispersion)
+
+    return(charts)
+  }
+
+  if (!is.null(charts$dispersion)) {
+    charts$location <- analyse_chart(charts$location)
+    charts$dispersion <- analyse_dispersion_chart(charts$dispersion)
 
     return(charts)
   }
@@ -47,6 +55,27 @@ analyse_chart <- function(chart) {
   chart <- establish_limits(chart)
 
   return(chart)
+}
+
+
+#' Analyse the dispersion chart of a pair
+#'
+#' As `analyse_chart()`, without the warning that the series has too few points
+#' for a floating median. The dispersion chart has as many points as the
+#' location chart, or one fewer for a moving range chart, so the location
+#' chart's warning covers it.
+#'
+#' @param chart The dispersion chart of a pair.
+#'
+#' @return The chart, with `chart$result` set.
+#' @noRd
+analyse_dispersion_chart <- function(chart) {
+  return(withCallingHandlers(
+    analyse_chart(chart),
+    autospc_floating_median_warning = function(condition) {
+      invokeRestart("muffleWarning")
+    }
+  ))
 }
 
 

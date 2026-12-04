@@ -1,3 +1,86 @@
+# autospc 0.3.0.9005
+
+## Bug fixes
+
+* **An `x` column that is not a Date, POSIXct, numeric or integer is now an
+  error**, naming the type found. It was a warning, after which drawing the
+  chart failed with an error about the axis limits; with `plot_chart = FALSE`
+  the analysis ran, but on rows sorted as text, so that "10" came before "2".
+
+* `facet_stages()` drops the rows with no `x` before building any chart, as
+  `autospc()` does. An X, MR or XMR chart with missing `x` values failed
+  before, reporting them as repeated `x` values, and the warning about the
+  excluded rows now names the caller's column.
+
+* A pair too short for a floating median warns once, for its location chart.
+  The dispersion chart gave a second warning, giving its own number of points,
+  one fewer for a moving range chart.
+
+# autospc 0.3.0.9004
+
+## New features
+
+* **XbarR charts** (#75). `chart_type = "XbarR"` draws an Xbar chart of subgroup
+  means above an R chart of subgroup ranges, both with limits from the mean
+  range, following Provost and Murray, *The Health Care Data Guide*, Figure 7.3.
+  Each half can be drawn on its own, as `"Xbar(R)"` and `"R"`. The data is
+  either one row per measurement, the rows sharing an `x` forming a subgroup, or
+  one row per subgroup with its mean `y`, size `n` and range in the new argument
+  `r`, each `x` once. Every subgroup must be the same size, of at least two;
+  subgroups of more than ten give a warning suggesting XbarS. The constants A2
+  and D4 are worked out for any subgroup size, by numerical integration, and
+  rounded to three decimal places with
+  `options(autospc.rounded_constants = TRUE)`. The R chart's columns in the
+  table are `subgroup_r`, `r_cl`, `r_ucl`, `r_lcl` and its rule columns prefixed
+  `r_`.
+
+## Bug fixes
+
+* A warning about the data is given once in each call of `autospc()` or
+  `facet_stages()`, where before a pair gave it once for each of its two
+  charts and `facet_stages()` once for the whole series and again for each
+  stage. This applies, for example, to the warnings about rounding
+  non-whole-number counts and subgroup sizes, and about the packages missing
+  for `basic_annotations = FALSE`.
+
+# autospc 0.3.0.9003
+
+## New features
+
+* **`x_break` can be text naming an interval, such as "month", "3 months" or
+  "1 year", where x holds dates or date-times** (#95). The breaks then stay on
+  the same day of each month or year, where a number of days drifts: on
+  monthly data starting on 2015-06-01, `x_break = 365` gives 2016-05-31,
+  2017-05-31 and so on, and `x_break = "1 year"` gives 1 June each year. Text
+  is an error where x holds numbers.
+
+# autospc 0.3.0.9002
+
+## Lifecycle changes
+
+### Breaking changes
+
+#### Changes to the drawing
+
+* **The centre line and control limits are drawn as steps** (#311): flat over
+  each point, changing halfway between points. Limits that vary from point to
+  point, as on P, P', U and U' charts and on Xbar and S charts with varying
+  subgroup sizes, are no longer joined by sloping lines. Limits that do not
+  vary are drawn as before.
+
+### Dependencies
+
+* **ggplot2 3.4.0 or later is now required in `DESCRIPTION`** (#311). The
+  package already needed it, for the `linewidth` aesthetic; drawing the limits
+  as steps needs 3.3.0.
+
+## Bug fixes
+
+* In a faceted plot, a stage's limits are no longer joined to the previous
+  period's limits across a re-establishment where another stage has a display
+  period starting at the same point. Each display period is joined to the
+  calculation period before it within its own stage only.
+
 # autospc 0.3.0.9001
 
 ## Lifecycle changes
@@ -57,12 +140,6 @@
 
 #### Changes to the drawing
 
-* **The centre line and control limits are drawn as steps** (#311): flat over
-  each point, changing halfway between points. Limits that vary from point to
-  point, as on P, P', U and U' charts and on Xbar and S charts with varying
-  subgroup sizes, are no longer joined by sloping lines. Limits that do not
-  vary are drawn as before.
-
 * **A point outside the limits that is part of a shift takes the colour of
   rule 1** (#160), where it took the colour of rule 2.
 
@@ -105,27 +182,7 @@
   the shift rule's, whatever its id. Where `chart_palette` names the same
   rule, its colour is used.
 
-### Dependencies
-
-* **ggplot2 3.4.0 or later is now required in `DESCRIPTION`** (#311). The
-  package already needed it, for the `linewidth` aesthetic; drawing the limits
-  as steps needs 3.3.0.
-
 ## New features
-
-* **XbarR charts** (#75). `chart_type = "XbarR"` draws an Xbar chart of subgroup
-  means above an R chart of subgroup ranges, both with limits from the mean
-  range, following Provost and Murray, *The Health Care Data Guide*, Figure 7.3.
-  Each half can be drawn on its own, as `"Xbar(R)"` and `"R"`. The data is
-  either one row per measurement, the rows sharing an `x` forming a subgroup, or
-  one row per subgroup with its mean `y`, size `n` and range in the new argument
-  `r`, each `x` once. Every subgroup must be the same size, of at least two;
-  subgroups of more than ten give a warning suggesting XbarS. The constants A2
-  and D4 are worked out for any subgroup size, by numerical integration, and
-  rounded to three decimal places with
-  `options(autospc.rounded_constants = TRUE)`. The R chart's columns in the
-  table are `subgroup_r`, `r_cl`, `r_ucl`, `r_lcl` and its rule columns prefixed
-  `r_`.
 
 * **Rule sets: `rule_set()`, `zone_rule()`, `trend_rule()` and
   `alternating_rule()`** (#160). `rule_set()` gives one of three named sets of
@@ -166,13 +223,6 @@
   rule's id, so under Western Electric's set the shift, rule 4, is drawn in
   rule 4's colour.
 
-* **`x_break` can be text naming an interval, such as "month", "3 months" or
-  "1 year", where x holds dates or date-times** (#95). The breaks then stay on
-  the same day of each month or year, where a number of days drifts: on
-  monthly data starting on 2015-06-01, `x_break = 365` gives 2016-05-31,
-  2017-05-31 and so on, and `x_break = "1 year"` gives 1 June each year. Text
-  is an error where x holds numbers.
-
 ## Bug fixes
 
 * A pair with too few points to form a period, with
@@ -180,18 +230,6 @@
   the warning "no non-missing arguments to min; returning Inf", and no longer
   fails with an error when `log_file_path` is given. The dispersion chart's log
   now records that there are too few points to form control limits.
-
-* In a faceted plot, a stage's limits are no longer joined to the previous
-  period's limits across a re-establishment where another stage has a display
-  period starting at the same point. Each display period is joined to the
-  calculation period before it within its own stage only.
-
-* A warning about the data is given once in each call of `autospc()` or
-  `facet_stages()`, where before a pair gave it once for each of its two
-  charts and `facet_stages()` once for the whole series and again for each
-  stage. This applies, for example, to the warnings about rounding
-  non-whole-number counts and subgroup sizes, and about the packages missing
-  for `basic_annotations = FALSE`.
 
 # autospc 0.3.0
 

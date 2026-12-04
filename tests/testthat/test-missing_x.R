@@ -175,6 +175,38 @@ test_that("facet_stages excludes rows with no x as well", {
 })
 
 
+test_that("facet_stages drops rows with no x before an X chart checks x", {
+  # X charts need each x once, and the rows with no x were checked as repeats
+  # of NA when they were dropped only after the chart was built
+  data <- data.frame(x = c(1:28, NA, NA), y = rep(c(4, 6, 5, 7, 3), 6))
+
+  result <- suppressWarnings(
+    facet_stages(data,
+      split_at = c(21L, 28L), chart_type = "XMR",
+      plot_chart = FALSE, period_min = 21L
+    )
+  )
+
+  expect_identical(as.integer(table(result$stage)), c(21L, 28L))
+})
+
+
+test_that("facet_stages names the caller's x column in the warning", {
+  data <- missing_x_data(3L)
+  names(data)[1] <- "month"
+
+  caught <- tryCatch(
+    facet_stages(data,
+      split_at = 12, chart_type = "C\'",
+      x = month, y = y, plot_chart = FALSE, period_min = 21L
+    ),
+    autospc_missing_x_warning = function(w) conditionMessage(w)
+  )
+
+  expect_match(caught, "no month value")
+})
+
+
 test_that("split_at and the last stage count rows that have an x", {
   # facet_stages() is cumulative: each stage is the series up to its split
   # point, so with 3 of 25 rows dropped the stages hold 12 and 22 rows rather

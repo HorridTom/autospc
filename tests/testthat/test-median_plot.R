@@ -264,6 +264,39 @@ test_that("asking for a floating median on too short a series warns", {
 })
 
 
+test_that("a pair too short for a floating median warns once, for the location chart", {
+  floating_median_warnings <- function(establishment) {
+    messages <- character()
+
+    withCallingHandlers(
+      autospc(data.frame(x = 1:10, y = c(3, 5, 4, 6, 2, 5, 4, 7, 3, 5)),
+        chart_type = "XMR", floating_median = "yes", plot_chart = FALSE,
+        dispersion_chart_establishment = establishment
+      ),
+      warning = function(condition) {
+        messages <<- c(messages, conditionMessage(condition))
+        invokeRestart("muffleWarning")
+      }
+    )
+
+    return(messages[grepl("floating median is taken", messages)])
+  }
+
+  for (establishment in c("forced", "independent")) {
+    expect_identical(
+      length(floating_median_warnings(establishment)),
+      1L,
+      info = establishment
+    )
+    expect_match(
+      floating_median_warnings(establishment),
+      "this series has 10\\.",
+      info = establishment
+    )
+  }
+})
+
+
 test_that("auto is silent on too short a series", {
   # "auto" asked the package to decide, and deciding not to draw one is an
   # answer rather than a failure

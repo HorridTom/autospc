@@ -59,38 +59,35 @@ validate_chart_type <- function(chart_type) {
 }
 
 
-#' Warn where x is not a type the axis can be built from
+#' Stop where x is not a type the axis can be built from
 #'
 #' Date, POSIXct, numeric and integer are what the scales in `visualisation.R`
-#' know how to draw. Anything else is a warning rather than an error, because
-#' the analysis itself only needs x to order the rows.
+#' know how to draw, and what puts the rows in the right order: text such as
+#' "10" would sort before "2".
 #'
 #' Called once per call to `autospc()` or `facet_stages()`, on the series they
-#' were given. Checking each chart of an XmR pair, or each facet, would repeat
-#' the same warning for the same series.
+#' were given.
 #'
 #' `x` is NULL where the caller named a column the data does not hold. Nothing
 #' is checked in that case: the class validator reports the missing column.
 #'
 #' @param x The column the caller named as x.
 #'
-#' @return invisible TRUE
+#' @return invisible TRUE, or an error
 #' @noRd
 check_x_type <- function(x) {
   if (is.null(x)) {
     return(invisible(TRUE))
   }
 
-  x_class <- class(x)
-
-  if (all(x_class != "Date") &
-    all(x_class != c("POSIXct", "POSIXt")) &
-    all(x_class != "numeric") &
-    all(x_class != "integer")) {
-    warning(paste(
-      "Please make sure that your x column is a",
-      "'Date', 'POSIXct', 'numeric' or 'integer' type."
-    ))
+  if (!inherits(x, c("Date", "POSIXct", "numeric", "integer"))) {
+    stop(
+      paste0(
+        "x must be a Date, POSIXct, numeric or integer column, not ",
+        class(x)[1], "."
+      ),
+      call. = FALSE
+    )
   }
 
   invisible(TRUE)

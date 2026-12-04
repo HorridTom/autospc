@@ -193,6 +193,20 @@
   non-whole-number counts and subgroup sizes, and about the packages missing
   for `basic_annotations = FALSE`.
 
+* **An `x` column that is not a Date, POSIXct, numeric or integer is now an
+  error**, naming the type found. It was a warning, after which drawing the
+  chart failed with an error about the axis limits; with `plot_chart = FALSE`
+  the analysis ran, but on rows sorted as text, so that "10" came before "2".
+
+* `facet_stages()` drops the rows with no `x` before building any chart, as
+  `autospc()` does. An X, MR or XMR chart with missing `x` values failed
+  before, reporting them as repeated `x` values, and the warning about the
+  excluded rows now names the caller's column.
+
+* A pair too short for a floating median warns once, for its location chart.
+  The dispersion chart gave a second warning, giving its own number of points,
+  one fewer for a moving range chart.
+
 # autospc 0.3.0
 
 This release adds U and U' charts, restarts of the algorithm (forced, and after

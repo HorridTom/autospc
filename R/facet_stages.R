@@ -131,6 +131,14 @@ facet_stages <- function(data,
   # are built and analysed; it is given once
   once <- warn_once()
 
+  # Rows with no x are dropped before any chart is built, as in autospc(), so
+  # that the column checks see only the rows that will be analysed
+  x_name <- column_name_of(column_exprs, field = "x")
+
+  check_x_type(data[[x_name]])
+
+  data <- drop_missing_x(data, x_column = x_name)
+
   # Construct one chart from the whole series. It is not analysed: it is
   # constructed for chart$data, which has the columns renamed to x, y, n, s and
   # r, has been checked against the column requirements for the chart type, and
@@ -140,17 +148,13 @@ facet_stages <- function(data,
   whole_series <- once(autospc_chart(
     chart_type = chart_type,
     data = data,
-    x = column_name_of(column_exprs, field = "x"),
+    x = x_name,
     y = column_name_of(column_exprs, field = "y"),
     n = column_name_of(column_exprs, field = "n"),
     s = column_name_of(column_exprs, field = "s"),
     r = column_name_of(column_exprs, field = "r"),
     aggregation_na_rm = arguments$aggregation_na_rm
   ))
-
-  check_x_type(whole_series$data$x)
-
-  whole_series$data <- drop_missing_x(whole_series$data, x_column = "x")
 
   # The split points count points in the analysed series, so the series is
   # aggregated and put in x order before it is split.

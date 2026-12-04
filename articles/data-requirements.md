@@ -66,7 +66,7 @@ The data columns required for XMR, X and MR charts are as follows:
 - The variable of interest, to be plotted on the vertical axis, `y`.
   This must be of type `integer` or `double`.
 
-Unlike C/C’ charts (see Section [4](#c-and-c-charts)), XMR charts place
+Unlike C/C’ charts (see Section [5](#c-and-c-charts)), XMR charts place
 no further restriction on `y`: non-whole-number doubles are accepted
 without modification or warning, since they are suitable for continuous
 measurements as well as counts.
@@ -142,7 +142,63 @@ An aggregated row with a mean and a size of two or more, but no standard
 deviation, is plotted on the Xbar chart with control limits, and is not
 plotted on the S chart.
 
-## 4 C and C’ charts
+## 4 XbarR charts (and their components, Xbar(R) and R charts)
+
+The XbarR chart is the other common chart for continuous measurements
+taken in subgroups. The location chart, Xbar(R), plots each subgroup’s
+mean, as the Xbar chart does, and the dispersion chart, R, plots each
+subgroup’s range. The limits of both come from the mean of the ranges,
+following Provost and Murray, *The Health Care Data Guide*, Figure 7.3.
+“Xbar(R)” and “XbarR” differ from “Xbar” and “XbarS” only in that: the
+Xbar chart of “XbarS” takes its limits from the subgroup standard
+deviations.
+
+An XbarR chart needs every subgroup to be the same size, of at least
+two, and is most useful for subgroups of up to ten. Subgroups of
+differing sizes cause an error, as do subgroups of one, which have no
+range:
+
+> For XbarR, Xbar(R) and R charts, every subgroup must have the same
+> number of measurements. The subgroups here have 4 and 5 measurements.
+> For subgroups of different sizes, use chart_type “XbarS”, “Xbar” or
+> “S”.
+
+Subgroups of more than ten measurements give a warning suggesting the
+XbarS chart. The sizes are those of the subgroups that have a value, so
+a subgroup that is missing does not count.
+
+### 4.1 Observation-level data (no `n` or `r` specified)
+
+If neither `n` nor `r` is specified, each row is one measurement, `y`.
+`y` must be of type `integer` or `double`, and *autospc* computes each
+subgroup’s mean, size and range from the rows that share its `x`. A
+measurement with no value leaves its subgroup missing, unless
+`aggregation_na_rm = TRUE`, which leaves the measurement out and so
+makes its subgroup smaller than the others, an error.
+
+### 4.2 Aggregated data (`n` and `r` specified)
+
+If `n` and `r` are specified, each row is one subgroup: `y` is the mean
+of its measurements, `n` their number and `r` their range. All three
+must be of type `integer` or `double`, and neither `n` nor `r` may be
+negative. The two must be specified together, as `n` and `s` must for
+the XbarS chart, and a column called `n` or `r` in the data is used
+without being specified.
+
+Unlike the XbarS chart, each `x` may appear only once. The range of two
+subgroups taken together depends on their largest and smallest
+measurements, which the summaries do not hold, so rows that share an `x`
+cannot be combined:
+
+> For XbarR, Xbar(R) and R charts given one row per subgroup, x must be
+> unique: the range of two subgroups taken together cannot be worked out
+> from their summaries. Give one row per subgroup, or the individual
+> measurements.
+
+A non-whole-number subgroup size is rounded with a warning, as for the
+XbarS chart.
+
+## 5 C and C’ charts
 
 The data columns required for C and C’ charts are as follows:
 
@@ -170,7 +226,7 @@ Any other type for `y`, including `logical`, will cause an error:
 
 > For a C or C’ chart, y must be of type integer or double.
 
-## 5 P and P’ charts
+## 6 P and P’ charts
 
 P and P’ charts are for proportions. They require a numerator (the count
 meeting some criterion) and a denominator (the total count). *autospc*
@@ -180,7 +236,7 @@ in which the data are available: observation-level data using a
 columns. In both cases the `x` column is required as for the above chart
 types.
 
-### 5.1 Observation-level data (no `n` specified)
+### 6.1 Observation-level data (no `n` specified)
 
 If `n` is not specified, *autospc* expects `y` to be a column of type
 `logical`, where each row represents an individual observation and the
@@ -196,12 +252,12 @@ error:
 > n is not specified and y is not of type logical. For P and P’ charts,
 > if n is not specified, y must be of type logical.
 
-### 5.2 Aggregated data (`n` specified)
+### 6.2 Aggregated data (`n` specified)
 
 If `n` is specified, *autospc* expects both `y` (the numerator) and `n`
 (the denominator) to be counts, i.e. whole numbers. Both columns must be
 of type `integer` or `double`, and the same whole-number checking logic
-described for C/C’ charts in Section [4](#c-and-c-charts) applies
+described for C/C’ charts in Section [5](#c-and-c-charts) applies
 independently to each:
 
 - **`integer`**: accepted without modification or warning.
@@ -235,7 +291,7 @@ an error:
 > For a P or P’ chart with n specified, n must be of type integer or
 > double.
 
-## 6 U and U’ charts
+## 7 U and U’ charts
 
 U and U’ charts are for rates: a count of events over the area of
 opportunity in which they could occur, such as infections per 1,000
@@ -273,7 +329,7 @@ summed, so that its rate is its total count over its total area of
 opportunity: for instance one row per ward per month, for a chart of the
 whole unit by month.
 
-### 6.1 Requirements on `y` and `n`
+### 7.1 Requirements on `y` and `n`
 
 If `y` or `n` is not specified, an error is raised:
 
@@ -309,7 +365,7 @@ fault:
 A subgroup with a count of zero over an area of zero has no rate, and is
 left as a gap in the chart.
 
-### 6.2 The U’ chart’s standard deviation
+### 7.2 The U’ chart’s standard deviation
 
 The U’ chart estimates how much the rates vary from the moving ranges of
 each point’s distance from the centre line, in standard errors. By
@@ -319,19 +375,21 @@ is the calculation as Laney describes it, and
 `options(autospc.rounded_constants = TRUE)` uses the published value of
 d2, 1.128, in place of the exact one.
 
-## 7 Summary
+## 8 Summary
 
-Table [7.1](#tab:summary-table) summarises the column requirements for
+Table [8.1](#tab:summary-table) summarises the column requirements for
 each chart type.
 
-| Chart type | y type(s) accepted | n type(s) accepted | s type(s) accepted |
-|:---|:---|:---|:---|
-| X / MR / XMR | `integer`, `double` | not used | not used |
-| Xbar / S / XbarS (observation level) | `integer`, `double` | not used | not used |
-| Xbar / S / XbarS (aggregated) | `integer`, `double` (the subgroup mean) | `integer`, `double` (the subgroup size; whole numbers only; non-integer doubles are rounded with a warning) | `integer`, `double` (the subgroup’s sample standard deviation) |
-| C / C’ | `integer`, `double` (whole numbers only; non-integer doubles are rounded with a warning) | not used | not used |
-| P / P’ (observation level) | `logical` | not used | not used |
-| P / P’ (aggregated) | `integer`, `double` (whole numbers only; non-integer doubles are rounded with a warning) | `integer`, `double` (whole numbers only; non-integer doubles are rounded with a warning) | not used |
-| U / U’ | `integer`, `double` (the count; whole numbers only; non-integer doubles are rounded with a warning) | `integer`, `double` (the area of opportunity; need not be whole) | not used |
+| Chart type | y type(s) accepted | n type(s) accepted | s type(s) accepted | r type(s) accepted |
+|:---|:---|:---|:---|:---|
+| X / MR / XMR | `integer`, `double` | not used | not used | not used |
+| Xbar / S / XbarS (observation level) | `integer`, `double` | not used | not used | not used |
+| Xbar / S / XbarS (aggregated) | `integer`, `double` (the subgroup mean) | `integer`, `double` (the subgroup size; whole numbers only; non-integer doubles are rounded with a warning) | `integer`, `double` (the subgroup’s sample standard deviation) | not used |
+| Xbar(R) / R / XbarR (observation level) | `integer`, `double` | not used | not used | not used |
+| Xbar(R) / R / XbarR (aggregated, one row per x) | `integer`, `double` (the subgroup mean) | `integer`, `double` (the subgroup size, the same for every subgroup; whole numbers only; non-integer doubles are rounded with a warning) | not used | `integer`, `double` (the subgroup’s range) |
+| C / C’ | `integer`, `double` (whole numbers only; non-integer doubles are rounded with a warning) | not used | not used | not used |
+| P / P’ (observation level) | `logical` | not used | not used | not used |
+| P / P’ (aggregated) | `integer`, `double` (whole numbers only; non-integer doubles are rounded with a warning) | `integer`, `double` (whole numbers only; non-integer doubles are rounded with a warning) | not used | not used |
+| U / U’ | `integer`, `double` (the count; whole numbers only; non-integer doubles are rounded with a warning) | `integer`, `double` (the area of opportunity; need not be whole) | not used | not used |
 
-Table 7.1: Summary of data column requirements by chart type. {.table}
+Table 8.1: Summary of data column requirements by chart type. {.table}

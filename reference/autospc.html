@@ -60,6 +60,7 @@ by default the Stable Shift Algorithm.</p>
 <span>  <span class="va">y</span>,</span>
 <span>  <span class="va">n</span>,</span>
 <span>  <span class="va">s</span>,</span>
+<span>  <span class="va">r</span>,</span>
 <span>  aggregation_na_rm <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  chart_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  period_min <span class="op">=</span> <span class="fl">21L</span>,</span>
@@ -137,8 +138,8 @@ are excluded, with a warning; see the Options section of
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
 <dd><p>Name of column (passed using tidyselect semantics) to use as:</p><ul><li><p>the variable to be plotted for XMR charts,</p></li>
-<li><p>the measurement for XbarS charts or, where <code>n</code> and <code>s</code> are given, the
-mean of the measurements each row summarises,</p></li>
+<li><p>the measurement for XbarS and XbarR charts or, where <code>n</code> and <code>s</code> (or
+<code>n</code> and <code>r</code>) are given, the mean of the measurements each row summarises,</p></li>
 <li><p>count (plotted on the vertical axis) for C and C' charts,</p></li>
 <li><p>numerator of the proportion (plotted on the vertical axis) for P and
 P' charts,</p></li>
@@ -150,10 +151,11 @@ details.</p></dd>
 <dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
 <dd><p>Name of column (passed using tidyselect semantics) to use as
 denominator for P and P' charts, as the area of opportunity each count was
-made over for U and U' charts, and for XbarS charts as the number of
-measurements each row summarises. For U and U' charts <code>n</code> need not be a whole
-number, and its unit sets the unit of the rate: for infections per 1,000
-central line days, <code>n</code> is the number of central line days divided by 1,000.
+made over for U and U' charts, and for XbarS and XbarR charts as the number
+of measurements each row summarises. For U and U' charts <code>n</code> need not be a
+whole number, and its unit sets the unit of the rate: for infections per
+1,000 central line days, <code>n</code> is the number of central line days divided by
+1,000.
 <br>
 See <code><a href="../articles/data-requirements.html">vignette("data-requirements", package = "autospc")</a></code> for more
 details.</p></dd>
@@ -163,6 +165,16 @@ details.</p></dd>
 <dd><p>Name of column (passed using tidyselect semantics) holding the
 sample standard deviation of the measurements each row summarises, for XbarS
 charts. Rows that share an <code>x</code> are combined into one subgroup.
+<br>
+See <code><a href="../articles/data-requirements.html">vignette("data-requirements", package = "autospc")</a></code> for more
+details.</p></dd>
+
+
+<dt id="arg-r">r<a class="anchor" aria-label="anchor" href="#arg-r"></a></dt>
+<dd><p>Name of column (passed using tidyselect semantics) holding the
+range of the measurements each row summarises, the largest minus the
+smallest, for XbarR charts. Data given this way must have one row per
+subgroup, and every subgroup must be the same size.
 <br>
 See <code><a href="../articles/data-requirements.html">vignette("data-requirements", package = "autospc")</a></code> for more
 details.</p></dd>
@@ -181,8 +193,10 @@ that is already one row per subgroup, or on X and MR charts.</p></dd>
 
 <dt id="arg-chart-type">chart_type<a class="anchor" aria-label="anchor" href="#arg-chart-type"></a></dt>
 <dd><p>The type of chart you wish to plot. Must must have length
-one. Available options are: "XMR", "X", "MR", "XbarS", "Xbar", "S", "C",
-"C'", "P", "P'", "U", "U'".</p><div class="section">
+one. Available options are: "XMR", "X", "MR", "XbarS", "Xbar", "S",
+"XbarR", "Xbar(R)", "R", "C", "C'", "P", "P'", "U", "U'". "Xbar" is the Xbar
+chart with limits from the subgroup standard deviations, as in "XbarS", and
+"Xbar(R)" the one with limits from the subgroup ranges, as in "XbarR".</p><div class="section">
 <h3 id="algorithm-parameters">Algorithm Parameters<a class="anchor" aria-label="anchor" href="#algorithm-parameters"></a></h3>
 
 
@@ -274,7 +288,8 @@ at the start or end of the series are ignored.</p></dd>
 
 <dt id="arg-dispersion-chart-establishment">dispersion_chart_establishment<a class="anchor" aria-label="anchor" href="#arg-dispersion-chart-establishment"></a></dt>
 <dd><p>How the dispersion chart of a pair (the
-MR chart of "XMR", the S chart of "XbarS") establishes its limits:
+MR chart of "XMR", the S chart of "XbarS", the R chart of "XbarR")
+establishes its limits:
 "forced" (the default) - the dispersion chart uses the location chart's
 calculation periods, so its limits change where the location chart's do, and
 in a period where it has fewer points with a value than the location chart,
@@ -341,17 +356,18 @@ algorithm re-establishes the limits.</p></dd>
 
 <dt id="arg-dispersion-rules">dispersion_rules<a class="anchor" aria-label="anchor" href="#arg-dispersion-rules"></a></dt>
 <dd><p>The rules for the dispersion chart of a pair (the MR
-chart of "XMR" or the S chart of "XbarS"): <code>NULL</code>, the name of a rule set or
-a rule set made by <code><a href="rule_set.html">rule_set()</a></code>, as for <code>rules</code>. The dispersion chart always
-has rule 1, and the shift rule with the id and length <code>rules</code> gives it; an MR
-chart applies the shift rule only where <code>dispersion_chart_establishment</code> is
-"independent". <code>NULL</code>, the default, adds no other rules to an MR chart, and
-all of <code>rules</code>' other rules to an S chart. A rule set given adds its rules
-other than rule 1 and its own shift rule. A rule that has the shift rule's id
-in <code>rules</code>, or the id of a different rule in <code>rules</code>, is an error, because
-the two charts share colour scheme and legend. Ignored, with a warning, for a
-chart type that is not a pair. The returned table has the dispersion chart's
-rule columns and <code>highlight</code>, prefixed <code>mr_</code> or <code>s_</code>.</p></dd>
+chart of "XMR", the S chart of "XbarS" or the R chart of "XbarR"): <code>NULL</code>,
+the name of a rule set or a rule set made by <code><a href="rule_set.html">rule_set()</a></code>, as for <code>rules</code>.
+The dispersion chart always has rule 1, and the shift rule with the id and
+length <code>rules</code> gives it; an MR chart applies the shift rule only where
+<code>dispersion_chart_establishment</code> is "independent". <code>NULL</code>, the default, adds
+no other rules to an MR chart, and all of <code>rules</code>' other rules to an S or R
+chart. A rule set given adds its rules other than rule 1 and its own shift
+rule. A rule that has the shift rule's id in <code>rules</code>, or the id of a
+different rule in <code>rules</code>, is an error, because the two charts share colour
+scheme and legend. Ignored, with a warning, for a chart type that is not a
+pair. The returned table has the dispersion chart's rule columns and
+<code>highlight</code>, prefixed <code>mr_</code>, <code>s_</code> or <code>r_</code>.</p></dd>
 
 
 <dt id="arg-floating-median">floating_median<a class="anchor" aria-label="anchor" href="#arg-floating-median"></a></dt>
@@ -581,7 +597,8 @@ rule set gives another. It will be removed in autospc 0.5.0.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>With <code>plot_chart = TRUE</code> (the default), an <code>autospc_plot</code>: a ggplot
-of the chart, or of the pair for <code>chart_type = "XMR"</code> or <code>"XbarS"</code>, which
+of the chart, or of the pair for <code>chart_type = "XMR"</code>, <code>"XbarS"</code> or
+<code>"XbarR"</code>, which
 also carries the analysed chart objects it was drawn from and the parameters
 it was drawn with. Anything that works on a ggplot works on it, including
 <code>+</code>, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggplot2::ggsave()</a></code>, and <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives the

@@ -129,7 +129,7 @@ currently supported for <code>x</code> are: <code>Date</code>, <code>POSIXct</co
 <li>The variable of interest, to be plotted on the vertical axis, <code>y</code>. This must
 be of type <code>integer</code> or <code>double</code>.</li>
 </ul>
-<p>Unlike C/C’ charts (see Section <a href="#c-and-c-charts">4</a>), XMR charts place no
+<p>Unlike C/C’ charts (see Section <a href="#c-and-c-charts">5</a>), XMR charts place no
 further restriction on <code>y</code>: non-whole-number doubles are accepted without
 modification or warning, since they are suitable for continuous measurements
 as well as counts.</p>
@@ -209,8 +209,61 @@ on the S chart.</p>
 </div>
 </div>
 <div class="section level2" number="4">
+<h2 id="xbarr-charts-and-their-components-xbarr-and-r-charts">
+<span class="header-section-number">4</span> XbarR charts (and their components, Xbar(R) and R charts)<a class="anchor" aria-label="anchor" href="#xbarr-charts-and-their-components-xbarr-and-r-charts"></a>
+</h2>
+<p>The XbarR chart is the other common chart for continuous measurements taken in
+subgroups. The location chart, Xbar(R), plots each subgroup’s mean, as the Xbar
+chart does, and the dispersion chart, R, plots each subgroup’s range. The limits
+of both come from the mean of the ranges, following Provost and Murray, <em>The
+Health Care Data Guide</em>, Figure 7.3. “Xbar(R)” and “XbarR” differ from “Xbar”
+and “XbarS” only in that: the Xbar chart of “XbarS” takes its limits from the
+subgroup standard deviations.</p>
+<p>An XbarR chart needs every subgroup to be the same size, of at least two, and is
+most useful for subgroups of up to ten. Subgroups of differing sizes cause an
+error, as do subgroups of one, which have no range:</p>
+<blockquote>
+<p>For XbarR, Xbar(R) and R charts, every subgroup must have the same number of
+measurements. The subgroups here have 4 and 5 measurements. For subgroups of
+different sizes, use chart_type “XbarS”, “Xbar” or “S”.</p>
+</blockquote>
+<p>Subgroups of more than ten measurements give a warning suggesting the XbarS
+chart. The sizes are those of the subgroups that have a value, so a subgroup
+that is missing does not count.</p>
+<div class="section level3" number="4.1">
+<h3 id="observation-level-data-no-n-or-r-specified">
+<span class="header-section-number">4.1</span> Observation-level data (no <code>n</code> or <code>r</code> specified)<a class="anchor" aria-label="anchor" href="#observation-level-data-no-n-or-r-specified"></a>
+</h3>
+<p>If neither <code>n</code> nor <code>r</code> is specified, each row is one measurement, <code>y</code>. <code>y</code> must
+be of type <code>integer</code> or <code>double</code>, and <em>autospc</em> computes each subgroup’s mean,
+size and range from the rows that share its <code>x</code>. A measurement with no value
+leaves its subgroup missing, unless <code>aggregation_na_rm = TRUE</code>, which leaves the
+measurement out and so makes its subgroup smaller than the others, an error.</p>
+</div>
+<div class="section level3" number="4.2">
+<h3 id="aggregated-data-n-and-r-specified">
+<span class="header-section-number">4.2</span> Aggregated data (<code>n</code> and <code>r</code> specified)<a class="anchor" aria-label="anchor" href="#aggregated-data-n-and-r-specified"></a>
+</h3>
+<p>If <code>n</code> and <code>r</code> are specified, each row is one subgroup: <code>y</code> is the mean of its
+measurements, <code>n</code> their number and <code>r</code> their range. All three must be of type
+<code>integer</code> or <code>double</code>, and neither <code>n</code> nor <code>r</code> may be negative. The two must be
+specified together, as <code>n</code> and <code>s</code> must for the XbarS chart, and a column
+called <code>n</code> or <code>r</code> in the data is used without being specified.</p>
+<p>Unlike the XbarS chart, each <code>x</code> may appear only once. The range of two
+subgroups taken together depends on their largest and smallest measurements,
+which the summaries do not hold, so rows that share an <code>x</code> cannot be combined:</p>
+<blockquote>
+<p>For XbarR, Xbar(R) and R charts given one row per subgroup, x must be unique:
+the range of two subgroups taken together cannot be worked out from their
+summaries. Give one row per subgroup, or the individual measurements.</p>
+</blockquote>
+<p>A non-whole-number subgroup size is rounded with a warning, as for the XbarS
+chart.</p>
+</div>
+</div>
+<div class="section level2" number="5">
 <h2 id="c-and-c-charts">
-<span class="header-section-number">4</span> C and C’ charts<a class="anchor" aria-label="anchor" href="#c-and-c-charts"></a>
+<span class="header-section-number">5</span> C and C’ charts<a class="anchor" aria-label="anchor" href="#c-and-c-charts"></a>
 </h2>
 <p>The data columns required for C and C’ charts are as follows:</p>
 <ul>
@@ -242,9 +295,9 @@ whole numbers only.</p>
 <p>For a C or C’ chart, y must be of type integer or double.</p>
 </blockquote>
 </div>
-<div class="section level2" number="5">
+<div class="section level2" number="6">
 <h2 id="p-and-p-charts">
-<span class="header-section-number">5</span> P and P’ charts<a class="anchor" aria-label="anchor" href="#p-and-p-charts"></a>
+<span class="header-section-number">6</span> P and P’ charts<a class="anchor" aria-label="anchor" href="#p-and-p-charts"></a>
 </h2>
 <p>P and P’ charts are for proportions. They require a numerator (the count meeting
 some criterion) and a denominator (the total count). <em>autospc</em> supports two ways
@@ -252,9 +305,9 @@ of supplying this information, depending on the form in which the data are
 available: observation-level data using a <code>logical</code> <code>y</code> column, or aggregated
 data using numeric <code>y</code> and <code>n</code> columns. In both cases the <code>x</code> column is required
 as for the above chart types.</p>
-<div class="section level3" number="5.1">
+<div class="section level3" number="6.1">
 <h3 id="observation-level-data-no-n-specified">
-<span class="header-section-number">5.1</span> Observation-level data (no <code>n</code> specified)<a class="anchor" aria-label="anchor" href="#observation-level-data-no-n-specified"></a>
+<span class="header-section-number">6.1</span> Observation-level data (no <code>n</code> specified)<a class="anchor" aria-label="anchor" href="#observation-level-data-no-n-specified"></a>
 </h3>
 <p>If <code>n</code> is not specified, <em>autospc</em> expects <code>y</code> to be a column of type <code>logical</code>,
 where each row represents an individual observation and the value of <code>y</code>
@@ -269,14 +322,14 @@ defined by <code>x</code>.</p>
 is not specified, y must be of type logical.</p>
 </blockquote>
 </div>
-<div class="section level3" number="5.2">
+<div class="section level3" number="6.2">
 <h3 id="aggregated-data-n-specified">
-<span class="header-section-number">5.2</span> Aggregated data (<code>n</code> specified)<a class="anchor" aria-label="anchor" href="#aggregated-data-n-specified"></a>
+<span class="header-section-number">6.2</span> Aggregated data (<code>n</code> specified)<a class="anchor" aria-label="anchor" href="#aggregated-data-n-specified"></a>
 </h3>
 <p>If <code>n</code> is specified, <em>autospc</em> expects both <code>y</code> (the numerator) and <code>n</code> (the
 denominator) to be counts, i.e. whole numbers. Both columns must be of type
 <code>integer</code> or <code>double</code>, and the same whole-number checking logic described
-for C/C’ charts in Section <a href="#c-and-c-charts">4</a> applies independently to each:</p>
+for C/C’ charts in Section <a href="#c-and-c-charts">5</a> applies independently to each:</p>
 <ul>
 <li><p><strong><code>integer</code></strong>: accepted without modification or warning.</p></li>
 <li><p><strong><code>double</code> with all whole-number values</strong>: accepted without modification or
@@ -309,9 +362,9 @@ error:</p>
 </blockquote>
 </div>
 </div>
-<div class="section level2" number="6">
+<div class="section level2" number="7">
 <h2 id="u-and-u-charts">
-<span class="header-section-number">6</span> U and U’ charts<a class="anchor" aria-label="anchor" href="#u-and-u-charts"></a>
+<span class="header-section-number">7</span> U and U’ charts<a class="anchor" aria-label="anchor" href="#u-and-u-charts"></a>
 </h2>
 <p>U and U’ charts are for rates: a count of events over the area of opportunity
 in which they could occur, such as infections per 1,000 central line days. For
@@ -342,9 +395,9 @@ days divided by 1,000. <code>n</code> need not be a whole number, and is used as
 <p>Rows that share a value of <code>x</code> form one subgroup, whose <code>y</code> and <code>n</code> are summed,
 so that its rate is its total count over its total area of opportunity: for
 instance one row per ward per month, for a chart of the whole unit by month.</p>
-<div class="section level3" number="6.1">
+<div class="section level3" number="7.1">
 <h3 id="requirements-on-y-and-n">
-<span class="header-section-number">6.1</span> Requirements on <code>y</code> and <code>n</code><a class="anchor" aria-label="anchor" href="#requirements-on-y-and-n"></a>
+<span class="header-section-number">7.1</span> Requirements on <code>y</code> and <code>n</code><a class="anchor" aria-label="anchor" href="#requirements-on-y-and-n"></a>
 </h3>
 <p>If <code>y</code> or <code>n</code> is not specified, an error is raised:</p>
 <blockquote>
@@ -383,9 +436,9 @@ of zero can have no events. The error names the rows at fault:</p>
 <p>A subgroup with a count of zero over an area of zero has no rate, and is left as
 a gap in the chart.</p>
 </div>
-<div class="section level3" number="6.2">
+<div class="section level3" number="7.2">
 <h3 id="the-u-charts-standard-deviation">
-<span class="header-section-number">6.2</span> The U’ chart’s standard deviation<a class="anchor" aria-label="anchor" href="#the-u-charts-standard-deviation"></a>
+<span class="header-section-number">7.2</span> The U’ chart’s standard deviation<a class="anchor" aria-label="anchor" href="#the-u-charts-standard-deviation"></a>
 </h3>
 <p>The U’ chart estimates how much the rates vary from the moving ranges of each
 point’s distance from the centre line, in standard errors. By default these
@@ -395,26 +448,28 @@ Laney describes it, and <code>options(autospc.rounded_constants = TRUE)</code> u
 published value of d2, 1.128, in place of the exact one.</p>
 </div>
 </div>
-<div class="section level2" number="7">
+<div class="section level2" number="8">
 <h2 id="summary">
-<span class="header-section-number">7</span> Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+<span class="header-section-number">8</span> Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
-<p>Table <a href="#tab:summary-table">7.1</a> summarises the column requirements for each chart
+<p>Table <a href="#tab:summary-table">8.1</a> summarises the column requirements for each chart
 type.</p>
 <table class="table">
 <caption>
-<span id="tab:summary-table">Table 7.1: </span>Summary of data column requirements by chart type.</caption>
+<span id="tab:summary-table">Table 8.1: </span>Summary of data column requirements by chart type.</caption>
 <colgroup>
 <col width="12%">
-<col width="32%">
+<col width="25%">
 <col width="35%">
-<col width="20%">
+<col width="16%">
+<col width="10%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Chart type</th>
 <th align="left">y type(s) accepted</th>
 <th align="left">n type(s) accepted</th>
 <th align="left">s type(s) accepted</th>
+<th align="left">r type(s) accepted</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
@@ -424,12 +479,14 @@ type.</p>
 </td>
 <td align="left">not used</td>
 <td align="left">not used</td>
+<td align="left">not used</td>
 </tr>
 <tr class="even">
 <td align="left">Xbar / S / XbarS (observation level)</td>
 <td align="left">
 <code>integer</code>, <code>double</code>
 </td>
+<td align="left">not used</td>
 <td align="left">not used</td>
 <td align="left">not used</td>
 </tr>
@@ -441,6 +498,26 @@ type.</p>
 <code>integer</code>, <code>double</code> (the subgroup size; whole numbers only; non-integer doubles are rounded with a warning)</td>
 <td align="left">
 <code>integer</code>, <code>double</code> (the subgroup’s sample standard deviation)</td>
+<td align="left">not used</td>
+</tr>
+<tr class="even">
+<td align="left">Xbar(R) / R / XbarR (observation level)</td>
+<td align="left">
+<code>integer</code>, <code>double</code>
+</td>
+<td align="left">not used</td>
+<td align="left">not used</td>
+<td align="left">not used</td>
+</tr>
+<tr class="odd">
+<td align="left">Xbar(R) / R / XbarR (aggregated, one row per x)</td>
+<td align="left">
+<code>integer</code>, <code>double</code> (the subgroup mean)</td>
+<td align="left">
+<code>integer</code>, <code>double</code> (the subgroup size, the same for every subgroup; whole numbers only; non-integer doubles are rounded with a warning)</td>
+<td align="left">not used</td>
+<td align="left">
+<code>integer</code>, <code>double</code> (the subgroup’s range)</td>
 </tr>
 <tr class="even">
 <td align="left">C / C’</td>
@@ -448,10 +525,12 @@ type.</p>
 <code>integer</code>, <code>double</code> (whole numbers only; non-integer doubles are rounded with a warning)</td>
 <td align="left">not used</td>
 <td align="left">not used</td>
+<td align="left">not used</td>
 </tr>
 <tr class="odd">
 <td align="left">P / P’ (observation level)</td>
 <td align="left"><code>logical</code></td>
+<td align="left">not used</td>
 <td align="left">not used</td>
 <td align="left">not used</td>
 </tr>
@@ -462,6 +541,7 @@ type.</p>
 <td align="left">
 <code>integer</code>, <code>double</code> (whole numbers only; non-integer doubles are rounded with a warning)</td>
 <td align="left">not used</td>
+<td align="left">not used</td>
 </tr>
 <tr class="odd">
 <td align="left">U / U’</td>
@@ -469,6 +549,7 @@ type.</p>
 <code>integer</code>, <code>double</code> (the count; whole numbers only; non-integer doubles are rounded with a warning)</td>
 <td align="left">
 <code>integer</code>, <code>double</code> (the area of opportunity; need not be whole)</td>
+<td align="left">not used</td>
 <td align="left">not used</td>
 </tr>
 </tbody>

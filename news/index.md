@@ -128,6 +128,21 @@
 
 ### New features
 
+- **XbarR charts** (#75). `chart_type = "XbarR"` draws an Xbar chart of
+  subgroup means above an R chart of subgroup ranges, both with limits
+  from the mean range, following Provost and Murray, *The Health Care
+  Data Guide*, Figure 7.3. Each half can be drawn on its own, as
+  `"Xbar(R)"` and `"R"`. The data is either one row per measurement, the
+  rows sharing an `x` forming a subgroup, or one row per subgroup with
+  its mean `y`, size `n` and range in the new argument `r`, each `x`
+  once. Every subgroup must be the same size, of at least two; subgroups
+  of more than ten give a warning suggesting XbarS. The constants A2 and
+  D4 are worked out for any subgroup size, by numerical integration, and
+  rounded to three decimal places with
+  `options(autospc.rounded_constants = TRUE)`. The R chart’s columns in
+  the table are `subgroup_r`, `r_cl`, `r_ucl`, `r_lcl` and its rule
+  columns prefixed `r_`.
+
 - **Rule sets:
   [`rule_set()`](https://horridtom.github.io/autospc/reference/rule_set.md),
   [`zone_rule()`](https://horridtom.github.io/autospc/reference/zone_rule.md),
@@ -207,6 +222,17 @@
   has a display period starting at the same point. Each display period
   is joined to the calculation period before it within its own stage
   only.
+
+- A warning about the data is given once in each call of
+  [`autospc()`](https://horridtom.github.io/autospc/reference/autospc.md)
+  or
+  [`facet_stages()`](https://horridtom.github.io/autospc/reference/facet_stages.md),
+  where before a pair gave it once for each of its two charts and
+  [`facet_stages()`](https://horridtom.github.io/autospc/reference/facet_stages.md)
+  once for the whole series and again for each stage. This applies, for
+  example, to the warnings about rounding non-whole-number counts and
+  subgroup sizes, and about the packages missing for
+  `basic_annotations = FALSE`.
 
 ## autospc 0.3.0
 

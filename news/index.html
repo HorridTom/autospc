@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autospc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9004</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9005</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,58 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0.9005" id="autospc-0309005">autospc 0.3.0.9005<a class="anchor" aria-label="anchor" href="#autospc-0309005"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-0-3-0-9005">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-3-0-9005"></a></h3>
+<ul><li><p><strong>An <code>x</code> column that is not a Date, POSIXct, numeric or integer is now an error</strong>, naming the type found. It was a warning, after which drawing the chart failed with an error about the axis limits; with <code>plot_chart = FALSE</code> the analysis ran, but on rows sorted as text, so that “10” came before “2”.</p></li>
+<li><p><code><a href="../reference/facet_stages.html">facet_stages()</a></code> drops the rows with no <code>x</code> before building any chart, as <code><a href="../reference/autospc.html">autospc()</a></code> does. An X, MR or XMR chart with missing <code>x</code> values failed before, reporting them as repeated <code>x</code> values, and the warning about the excluded rows now names the caller’s column.</p></li>
+<li><p>A pair too short for a floating median warns once, for its location chart. The dispersion chart gave a second warning, giving its own number of points, one fewer for a moving range chart.</p></li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0.9004" id="autospc-0309004">autospc 0.3.0.9004<a class="anchor" aria-label="anchor" href="#autospc-0309004"></a></h2>
+<div class="section level3">
+<h3 id="new-features-0-3-0-9004">New features<a class="anchor" aria-label="anchor" href="#new-features-0-3-0-9004"></a></h3>
+<ul><li>
+<strong>XbarR charts</strong> (#75). <code>chart_type = "XbarR"</code> draws an Xbar chart of subgroup means above an R chart of subgroup ranges, both with limits from the mean range, following Provost and Murray, <em>The Health Care Data Guide</em>, Figure 7.3. Each half can be drawn on its own, as <code>"Xbar(R)"</code> and <code>"R"</code>. The data is either one row per measurement, the rows sharing an <code>x</code> forming a subgroup, or one row per subgroup with its mean <code>y</code>, size <code>n</code> and range in the new argument <code>r</code>, each <code>x</code> once. Every subgroup must be the same size, of at least two; subgroups of more than ten give a warning suggesting XbarS. The constants A2 and D4 are worked out for any subgroup size, by numerical integration, and rounded to three decimal places with <code>options(autospc.rounded_constants = TRUE)</code>. The R chart’s columns in the table are <code>subgroup_r</code>, <code>r_cl</code>, <code>r_ucl</code>, <code>r_lcl</code> and its rule columns prefixed <code>r_</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-3-0-9004">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-3-0-9004"></a></h3>
+<ul><li>A warning about the data is given once in each call of <code><a href="../reference/autospc.html">autospc()</a></code> or <code><a href="../reference/facet_stages.html">facet_stages()</a></code>, where before a pair gave it once for each of its two charts and <code><a href="../reference/facet_stages.html">facet_stages()</a></code> once for the whole series and again for each stage. This applies, for example, to the warnings about rounding non-whole-number counts and subgroup sizes, and about the packages missing for <code>basic_annotations = FALSE</code>.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0.9003" id="autospc-0309003">autospc 0.3.0.9003<a class="anchor" aria-label="anchor" href="#autospc-0309003"></a></h2>
+<div class="section level3">
+<h3 id="new-features-0-3-0-9003">New features<a class="anchor" aria-label="anchor" href="#new-features-0-3-0-9003"></a></h3>
+<ul><li>
+<strong><code>x_break</code> can be text naming an interval, such as “month”, “3 months” or “1 year”, where x holds dates or date-times</strong> (#95). The breaks then stay on the same day of each month or year, where a number of days drifts: on monthly data starting on 2015-06-01, <code>x_break = 365</code> gives 2016-05-31, 2017-05-31 and so on, and <code>x_break = "1 year"</code> gives 1 June each year. Text is an error where x holds numbers.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0.9002" id="autospc-0309002">autospc 0.3.0.9002<a class="anchor" aria-label="anchor" href="#autospc-0309002"></a></h2>
+<div class="section level3">
+<h3 id="lifecycle-changes-0-3-0-9002">Lifecycle changes<a class="anchor" aria-label="anchor" href="#lifecycle-changes-0-3-0-9002"></a></h3>
+<div class="section level4">
+<h4 id="breaking-changes-0-3-0-9002">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-3-0-9002"></a></h4>
+<div class="section level5">
+<h5 id="changes-to-the-drawing-0-3-0-9002">Changes to the drawing<a class="anchor" aria-label="anchor" href="#changes-to-the-drawing-0-3-0-9002"></a></h5>
+<ul><li>
+<strong>The centre line and control limits are drawn as steps</strong> (#311): flat over each point, changing halfway between points. Limits that vary from point to point, as on P, P’, U and U’ charts and on Xbar and S charts with varying subgroup sizes, are no longer joined by sloping lines. Limits that do not vary are drawn as before.</li>
+</ul></div>
+</div>
+<div class="section level4">
+<h4 id="dependencies-0-3-0-9002">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies-0-3-0-9002"></a></h4>
+<ul><li>
+<strong>ggplot2 3.4.0 or later is now required in <code>DESCRIPTION</code></strong> (#311). The package already needed it, for the <code>linewidth</code> aesthetic; drawing the limits as steps needs 3.3.0.</li>
+</ul></div>
+</div>
+<div class="section level3">
+<h3 id="bug-fixes-0-3-0-9002">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-3-0-9002"></a></h3>
+<ul><li>In a faceted plot, a stage’s limits are no longer joined to the previous period’s limits across a re-establishment where another stage has a display period starting at the same point. Each display period is joined to the calculation period before it within its own stage only.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0.9001" id="autospc-0309001">autospc 0.3.0.9001<a class="anchor" aria-label="anchor" href="#autospc-0309001"></a></h2>
 <div class="section level3">
 <h3 id="lifecycle-changes-0-3-0-9001">Lifecycle changes<a class="anchor" aria-label="anchor" href="#lifecycle-changes-0-3-0-9001"></a></h3>
@@ -63,8 +115,7 @@
 </ul></div>
 <div class="section level5">
 <h5 id="changes-to-the-drawing-0-3-0-9001">Changes to the drawing<a class="anchor" aria-label="anchor" href="#changes-to-the-drawing-0-3-0-9001"></a></h5>
-<ul><li><p><strong>The centre line and control limits are drawn as steps</strong> (#311): flat over each point, changing halfway between points. Limits that vary from point to point, as on P, P’, U and U’ charts and on Xbar and S charts with varying subgroup sizes, are no longer joined by sloping lines. Limits that do not vary are drawn as before.</p></li>
-<li><p><strong>A point outside the limits that is part of a shift takes the colour of rule 1</strong> (#160), where it took the colour of rule 2.</p></li>
+<ul><li><p><strong>A point outside the limits that is part of a shift takes the colour of rule 1</strong> (#160), where it took the colour of rule 2.</p></li>
 <li><p><strong>Excluded points are marked with a grey outline.</strong> (#160, #312), previously they were drawn grey. They are the same overall size as every other point. The legend key “Excluded from limits calculation” shows the grey outline round a white centre.</p></li>
 <li><p><strong>The legend shows each rule’s label</strong>, for example “Outside limits” and “Shift” in place of “Rule 1” and “Rule 2”, and shows every rule applied to at least one point, whether or not any point breaks it (#160).</p></li>
 <li><p><strong>The caption is written from the rule set</strong> (#160). For a set with a name it names the set, for example “Rules: Provost and Murray”; otherwise it lists each rule, so the default caption reads “Rule 1: 1 point outside the limits” and “Rule 2: 8 in a row on one side of the centre line”. It says where the shift length is not the set’s own, and which rules were applied to no point, for example “Rule 3 (Trend) not applied: the limits vary”.</p></li>
@@ -80,26 +131,17 @@
 <ul><li><p><strong><code>na_ends_run</code> is renamed <code>na_ends_pattern</code></strong>, in <code><a href="../reference/autospc.html">autospc()</a></code> and <code><a href="../reference/facet_stages.html">facet_stages()</a></code> (#160). <code>na_ends_run</code> still works, with a warning, and will be removed in 0.5.0. Where both are given, <code>na_ends_pattern</code> is used.</p></li>
 <li><p><strong><code>r1_col</code> and <code>r2_col</code> are deprecated in favour of <code>chart_palette</code></strong>, in <code><a href="../reference/autospc.html">autospc()</a></code> and <code><a href="../reference/facet_stages.html">facet_stages()</a></code> (#160). They still work, with a warning, and will be removed in 0.5.0: <code>r1_col</code> gives rule 1’s colour and <code>r2_col</code> the shift rule’s, whatever its id. Where <code>chart_palette</code> names the same rule, its colour is used.</p></li>
 </ul></div>
-<div class="section level4">
-<h4 id="dependencies-0-3-0-9001">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies-0-3-0-9001"></a></h4>
-<ul><li>
-<strong>ggplot2 3.4.0 or later is now required in <code>DESCRIPTION</code></strong> (#311). The package already needed it, for the <code>linewidth</code> aesthetic; drawing the limits as steps needs 3.3.0.</li>
-</ul></div>
 </div>
 <div class="section level3">
 <h3 id="new-features-0-3-0-9001">New features<a class="anchor" aria-label="anchor" href="#new-features-0-3-0-9001"></a></h3>
-<ul><li><p><strong>XbarR charts</strong> (#75). <code>chart_type = "XbarR"</code> draws an Xbar chart of subgroup means above an R chart of subgroup ranges, both with limits from the mean range, following Provost and Murray, <em>The Health Care Data Guide</em>, Figure 7.3. Each half can be drawn on its own, as <code>"Xbar(R)"</code> and <code>"R"</code>. The data is either one row per measurement, the rows sharing an <code>x</code> forming a subgroup, or one row per subgroup with its mean <code>y</code>, size <code>n</code> and range in the new argument <code>r</code>, each <code>x</code> once. Every subgroup must be the same size, of at least two; subgroups of more than ten give a warning suggesting XbarS. The constants A2 and D4 are worked out for any subgroup size, by numerical integration, and rounded to three decimal places with <code>options(autospc.rounded_constants = TRUE)</code>. The R chart’s columns in the table are <code>subgroup_r</code>, <code>r_cl</code>, <code>r_ucl</code>, <code>r_lcl</code> and its rule columns prefixed <code>r_</code>.</p></li>
-<li><p><strong>Rule sets: <code><a href="../reference/rule_set.html">rule_set()</a></code>, <code><a href="../reference/zone_rule.html">zone_rule()</a></code>, <code><a href="../reference/trend_rule.html">trend_rule()</a></code> and <code><a href="../reference/alternating_rule.html">alternating_rule()</a></code></strong> (#160). <code><a href="../reference/rule_set.html">rule_set()</a></code> gives one of three named sets of rules for highlighting rule breaks - “provost_murray”, “western_electric” and “nelson”, each numbered as its source numbers it - or builds a set of your own from rules made by the other three functions. A zone rule is broken where <code>k</code> of <code>m</code> consecutive points lie in a zone measured in standard deviations from the centre line; a trend rule where <code>k</code> consecutive points each rise, or each fall; an alternating rule where they go up and down in turn. Every set also has rule 1, a point outside the limits, and the shift rule, whose id and length the set gives. Printing a set lists its rules.</p></li>
+<ul><li><p><strong>Rule sets: <code><a href="../reference/rule_set.html">rule_set()</a></code>, <code><a href="../reference/zone_rule.html">zone_rule()</a></code>, <code><a href="../reference/trend_rule.html">trend_rule()</a></code> and <code><a href="../reference/alternating_rule.html">alternating_rule()</a></code></strong> (#160). <code><a href="../reference/rule_set.html">rule_set()</a></code> gives one of three named sets of rules for highlighting rule breaks - “provost_murray”, “western_electric” and “nelson”, each numbered as its source numbers it - or builds a set of your own from rules made by the other three functions. A zone rule is broken where <code>k</code> of <code>m</code> consecutive points lie in a zone measured in standard deviations from the centre line; a trend rule where <code>k</code> consecutive points each rise, or each fall; an alternating rule where they go up and down in turn. Every set also has rule 1, a point outside the limits, and the shift rule, whose id and length the set gives. Printing a set lists its rules.</p></li>
 <li><p><strong><code>rules</code>, in <code><a href="../reference/autospc.html">autospc()</a></code> and <code><a href="../reference/facet_stages.html">facet_stages()</a></code>, chooses the rules that are highlighted</strong> (#160): the name of a rule set, or a set made by <code><a href="../reference/rule_set.html">rule_set()</a></code>. The default, <code>NULL</code>, highlights rule 1 and the shift rule, as before. The trend rule is not applied to the P, P’, U and U’ charts, whose limits vary within a period, nor to the Xbar and S charts where the subgroup sizes differ.</p></li>
 <li><p><strong><code>dispersion_rules</code>, in <code><a href="../reference/autospc.html">autospc()</a></code>, chooses the rules of the dispersion chart of a pair</strong> (#160): the name of a rule set, or a set made by <code><a href="../reference/rule_set.html">rule_set()</a></code>. The dispersion chart always has rule 1, and the shift rule as <code>rules</code> gives it (on an MR chart only under “independent”). The default, <code>NULL</code>, adds no other rules to an MR chart and all of <code>rules</code>’ other rules to an S chart. A rule set given adds its other rules; one whose id is the shift rule’s in <code>rules</code>, or a different rule’s, is an error, because the two charts share their colours and legend. The legend shows the rules applied on either chart, and the caption names those applied on the location chart but not on the dispersion chart, for example “MR chart: Rule 2 (Shift) not applied”. <code>dispersion_rules</code> is ignored, with a warning, for a chart type that is not a pair.</p></li>
 <li><p><strong><code>chart_palette</code>, in <code><a href="../reference/autospc.html">autospc()</a></code> and <code><a href="../reference/facet_stages.html">facet_stages()</a></code>, sets the colours of the points</strong> (#160): a character vector named <code>rule&lt;id&gt;</code> for each rule’s colour and <code>excluded</code> for the outline of an excluded point. The colours given take the place of the defaults of the same name. A colour belongs to a rule’s id, so under Western Electric’s set the shift, rule 4, is drawn in rule 4’s colour.</p></li>
-<li><p><strong><code>x_break</code> can be text naming an interval, such as “month”, “3 months” or “1 year”, where x holds dates or date-times</strong> (#95). The breaks then stay on the same day of each month or year, where a number of days drifts: on monthly data starting on 2015-06-01, <code>x_break = 365</code> gives 2016-05-31, 2017-05-31 and so on, and <code>x_break = "1 year"</code> gives 1 June each year. Text is an error where x holds numbers.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-0-3-0-9001">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-3-0-9001"></a></h3>
-<ul><li><p>A pair with too few points to form a period, with <code>dispersion_chart_establishment</code> set to “forced” or “shared”, no longer gives the warning “no non-missing arguments to min; returning Inf”, and no longer fails with an error when <code>log_file_path</code> is given. The dispersion chart’s log now records that there are too few points to form control limits.</p></li>
-<li><p>In a faceted plot, a stage’s limits are no longer joined to the previous period’s limits across a re-establishment where another stage has a display period starting at the same point. Each display period is joined to the calculation period before it within its own stage only.</p></li>
-<li><p>A warning about the data is given once in each call of <code><a href="../reference/autospc.html">autospc()</a></code> or <code><a href="../reference/facet_stages.html">facet_stages()</a></code>, where before a pair gave it once for each of its two charts and <code><a href="../reference/facet_stages.html">facet_stages()</a></code> once for the whole series and again for each stage. This applies, for example, to the warnings about rounding non-whole-number counts and subgroup sizes, and about the packages missing for <code>basic_annotations = FALSE</code>.</p></li>
+<ul><li>A pair with too few points to form a period, with <code>dispersion_chart_establishment</code> set to “forced” or “shared”, no longer gives the warning “no non-missing arguments to min; returning Inf”, and no longer fails with an error when <code>log_file_path</code> is given. The dispersion chart’s log now records that there are too few points to form control limits.</li>
 </ul></div>
 </div>
     <div class="section level2">

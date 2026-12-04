@@ -11,7 +11,9 @@ factory_classes <- c(
   "X" = "autospc_chart_x",
   "MR" = "autospc_chart_mr",
   "Xbar" = "autospc_chart_xbar",
-  "S" = "autospc_chart_s"
+  "S" = "autospc_chart_s",
+  "Xbar(R)" = "autospc_chart_xbar_r",
+  "R" = "autospc_chart_r"
 )
 
 test_that("the class mapping covers every chart type that is not a pair", {
@@ -21,13 +23,15 @@ test_that("the class mapping covers every chart type that is not a pair", {
   )
 })
 
-# n is the denominator for P, P', U and U', and n and s the subgroup size and
-# standard deviation for Xbar and S. The other types select only x and y.
+# n is the denominator for P, P', U and U', n and s the subgroup size and
+# standard deviation for Xbar and S, and n and r the subgroup size and range for
+# R. The other types select only x and y.
 factory_data <- data.frame(
   x = 1:5,
   y = c(3, 4, 2, 5, 3),
   n = rep(20L, 5),
-  s = c(1.2, 0.8, 1.5, 1.1, 0.9)
+  s = c(1.2, 0.8, 1.5, 1.1, 0.9),
+  r = c(4.1, 3.2, 5.0, 3.8, 3.1)
 )
 
 
@@ -121,7 +125,8 @@ test_that("autospc_chart returns the right class for every type it handles", {
       x = "x",
       y = "y",
       n = "n",
-      s = "s"
+      s = "s",
+      r = "r"
     )
 
     expect_identical(class(chart),
@@ -132,10 +137,11 @@ test_that("autospc_chart returns the right class for every type it handles", {
 })
 
 
-test_that("n and s are not required by the types that do not use them", {
-  # only the P, P', U, U', Xbar and S branches use n, and only the Xbar and S
-  # branches use s. R does not evaluate an argument that nothing looks at, so
-  # the other four must build with neither supplied
+test_that("n, s and r are not required by the types that do not use them", {
+  # only the P, P', U, U', Xbar, S and R branches use n, only the Xbar and S
+  # branches use s, and only the R branch uses r. R does not evaluate an
+  # argument that nothing looks at, so the other four must build with none of
+  # them supplied
   for (chart_type in c("C", "C'", "X", "MR")) {
     expect_no_error(autospc_chart(
       chart_type = chart_type,
@@ -325,7 +331,8 @@ test_that("every chart type except the pairs asks for one chart of its type", {
       x = "x",
       y = "y",
       n = "n",
-      s = "s"
+      s = "s",
+      r = "r"
     )
 
     expect_length(charts, 1L)
@@ -359,7 +366,8 @@ test_that("XbarS asks for two charts, Xbar then S", {
     x = "x",
     y = "y",
     n = "n",
-    s = "s"
+    s = "s",
+    r = "r"
   )
 
   expect_named(charts, c("location", "dispersion"))
@@ -408,7 +416,8 @@ test_that("every chart type a user can pass can be built", {
       x = "x",
       y = "y",
       n = "n",
-      s = "s"
+      s = "s",
+      r = "r"
     ))
   }
 })
@@ -490,7 +499,8 @@ test_that("every chart type survives the round trip to its class and back", {
       x = "x",
       y = "y",
       n = "n",
-      s = "s"
+      s = "s",
+      r = "r"
     )
 
     expect_identical(chart_type_label(chart), chart_type, info = chart_type)
@@ -542,7 +552,8 @@ test_that("each pair is followed by its halves, then the other chart types", {
   expect_identical(
     autospc_chart_types(),
     c(
-      "XMR", "X", "MR", "XbarS", "Xbar", "S", "C", "C'", "P", "P'", "U", "U'"
+      "XMR", "X", "MR", "XbarS", "Xbar", "S", "XbarR", "Xbar(R)", "R", "C",
+      "C'", "P", "P'", "U", "U'"
     )
   )
 })
@@ -561,7 +572,8 @@ test_that("a pair built for XbarS is recognised as XbarS", {
     x = "x",
     y = "y",
     n = "n",
-    s = "s"
+    s = "s",
+    r = "r"
   )
 
   expect_identical(pair_type(pair), "XbarS")

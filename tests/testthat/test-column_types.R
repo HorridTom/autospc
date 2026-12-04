@@ -6,7 +6,8 @@ integer_counts <- data.frame(
   x = 1:30,
   y = rep(c(10L, 12L, 11L, 13L, 9L, 14L), 5L),
   n = rep(100L, 30),
-  s = rep(c(2L, 3L, 4L), 10L)
+  s = rep(c(2L, 3L, 4L), 10L),
+  r = rep(c(5L, 7L, 9L), 10L)
 )
 
 double_counts <- data.frame(

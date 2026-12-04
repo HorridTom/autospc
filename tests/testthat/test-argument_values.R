@@ -219,8 +219,8 @@ test_that("dispersion_chart_establishment set for a chart type that is not a pai
     expect_warning(
       analyse_type(chart_type, dispersion_chart_establishment = "forced"),
       paste0(
-        "`dispersion_chart_establishment` applies only to the pairs \"XMR\" ",
-        "and \"XbarS\", so it is ignored for chart_type = \"",
+        "`dispersion_chart_establishment` applies only to the pairs \"XMR\", ",
+        "\"XbarS\" and \"XbarR\", so it is ignored for chart_type = \"",
         chart_type, "\"."
       ),
       fixed = TRUE,

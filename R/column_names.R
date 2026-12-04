@@ -157,5 +157,5 @@ require_named_columns <- function(data,
 #' @return A character vector of argument names.
 #' @noRd
 autospc_column_arguments <- function() {
-  return(c("x", "y", "n", "s"))
+  return(c("x", "y", "n", "s", "r"))
 }

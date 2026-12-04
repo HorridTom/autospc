@@ -6,7 +6,8 @@ return_class_data <- data.frame(
   x = 1:30,
   y = rep(c(10L, 12L, 11L, 13L, 9L, 14L), 5L),
   n = rep(100L, 30),
-  s = rep(c(2.5, 3, 3.5), 10L)
+  s = rep(c(2.5, 3, 3.5), 10L),
+  r = rep(c(6, 7.5, 9), 10L)
 )
 
 return_class_tibble <- tibble::as_tibble(return_class_data)

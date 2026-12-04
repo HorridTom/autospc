@@ -97,6 +97,20 @@ expected_conditions <- list(
     kind = "error",
     text = "For Xbar, S and XbarS charts, y must be of type integer or double."
   ),
+  y_missing_xbar_r = list(
+    kind = "error",
+    text = paste(
+      "y not specified. For XbarR, Xbar(R) and R charts, y must be",
+      "specified."
+    )
+  ),
+  y_type_xbar_r = list(
+    kind = "error",
+    text = paste(
+      "For XbarR, Xbar(R) and R charts, y must be of type integer or",
+      "double."
+    )
+  ),
   y_missing_u = list(
     kind = "error",
     text = "y not specified. For U and U' charts, y must be specified."
@@ -196,8 +210,9 @@ u_expectations <- matrix(
 )
 
 # The other chart types use y alone. X, MR and XMR agree with each other, C
-# agrees with C', and Xbar, S and XbarS agree with each other. Without n and s,
-# each row of an Xbar, S or XbarS chart's data is one measurement.
+# agrees with C', Xbar, S and XbarS agree with each other, and so do Xbar(R), R
+# and XbarR. Without n and s, or n and r, each row of those charts' data is one
+# measurement.
 x_expectations <- c(
   absent = "y_missing_x",
   logical = "y_type_x",
@@ -217,6 +232,14 @@ c_expectations <- c(
 xbar_expectations <- c(
   absent = "y_missing_xbar",
   logical = "y_type_xbar",
+  integer = NA,
+  `double whole` = NA,
+  `double fractional` = NA
+)
+
+xbar_r_expectations <- c(
+  absent = "y_missing_xbar_r",
+  logical = "y_type_xbar_r",
   integer = NA,
   `double whole` = NA,
   `double fractional` = NA
@@ -265,7 +288,8 @@ build_from_columns <- function(df,
     x = "x",
     y = "y",
     n = "n",
-    s = "s"
+    s = "s",
+    r = "r"
   )
 }
 
@@ -362,7 +386,9 @@ for (chart_type in c("U", "U'")) {
 }
 
 
-for (chart_type in c("XMR", "X", "MR", "XbarS", "Xbar", "S", "C", "C'")) {
+for (chart_type in c(
+  "XMR", "X", "MR", "XbarS", "Xbar", "S", "XbarR", "Xbar(R)", "R", "C", "C'"
+)) {
   for (i in seq_along(data_column_validation_data_y)) {
     case <- data_column_validation_data_y[[i]]
     y_type <- column_type(case, "y")
@@ -373,6 +399,9 @@ for (chart_type in c("XMR", "X", "MR", "XbarS", "Xbar", "S", "C", "C'")) {
       "XbarS" = ,
       "Xbar" = ,
       "S" = xbar_expectations,
+      "XbarR" = ,
+      "Xbar(R)" = ,
+      "R" = xbar_r_expectations,
       x_expectations
     )
 

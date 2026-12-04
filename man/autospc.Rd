@@ -10,6 +10,7 @@ autospc(
   y,
   n,
   s,
+  r,
   aggregation_na_rm = FALSE,
   chart_type = NULL,
   period_min = 21L,
@@ -80,8 +81,8 @@ are excluded, with a warning; see the Options section of
 \item{y}{Name of column (passed using tidyselect semantics) to use as:
 \itemize{
 \item the variable to be plotted for XMR charts,
-\item the measurement for XbarS charts or, where \code{n} and \code{s} are given, the
-mean of the measurements each row summarises,
+\item the measurement for XbarS and XbarR charts or, where \code{n} and \code{s} (or
+\code{n} and \code{r}) are given, the mean of the measurements each row summarises,
 \item count (plotted on the vertical axis) for C and C' charts,
 \item numerator of the proportion (plotted on the vertical axis) for P and
 P' charts,
@@ -92,10 +93,11 @@ details.}
 
 \item{n}{Name of column (passed using tidyselect semantics) to use as
 denominator for P and P' charts, as the area of opportunity each count was
-made over for U and U' charts, and for XbarS charts as the number of
-measurements each row summarises. For U and U' charts \code{n} need not be a whole
-number, and its unit sets the unit of the rate: for infections per 1,000
-central line days, \code{n} is the number of central line days divided by 1,000.
+made over for U and U' charts, and for XbarS and XbarR charts as the number
+of measurements each row summarises. For U and U' charts \code{n} need not be a
+whole number, and its unit sets the unit of the rate: for infections per
+1,000 central line days, \code{n} is the number of central line days divided by
+1,000.
 \cr
 See \code{vignette("data-requirements", package = "autospc")} for more
 details.}
@@ -103,6 +105,14 @@ details.}
 \item{s}{Name of column (passed using tidyselect semantics) holding the
 sample standard deviation of the measurements each row summarises, for XbarS
 charts. Rows that share an \code{x} are combined into one subgroup.
+\cr
+See \code{vignette("data-requirements", package = "autospc")} for more
+details.}
+
+\item{r}{Name of column (passed using tidyselect semantics) holding the
+range of the measurements each row summarises, the largest minus the
+smallest, for XbarR charts. Data given this way must have one row per
+subgroup, and every subgroup must be the same size.
 \cr
 See \code{vignette("data-requirements", package = "autospc")} for more
 details.}
@@ -117,8 +127,10 @@ subgroup is discarded the subgroup itself is missing. Has no effect on data
 that is already one row per subgroup, or on X and MR charts.}
 
 \item{chart_type}{The type of chart you wish to plot. Must must have length
-one. Available options are: "XMR", "X", "MR", "XbarS", "Xbar", "S", "C",
-"C'", "P", "P'", "U", "U'".
+one. Available options are: "XMR", "X", "MR", "XbarS", "Xbar", "S",
+"XbarR", "Xbar(R)", "R", "C", "C'", "P", "P'", "U", "U'". "Xbar" is the Xbar
+chart with limits from the subgroup standard deviations, as in "XbarS", and
+"Xbar(R)" the one with limits from the subgroup ranges, as in "XbarR".
 \subsection{Algorithm Parameters}{
 
 Parameters that control behaviour of the algorithm used to re-establish
@@ -187,7 +199,8 @@ value after that range instead, and the points between have no limits. Gaps
 at the start or end of the series are ignored.}
 
 \item{dispersion_chart_establishment}{How the dispersion chart of a pair (the
-MR chart of "XMR", the S chart of "XbarS") establishes its limits:
+MR chart of "XMR", the S chart of "XbarS", the R chart of "XbarR")
+establishes its limits:
 "forced" (the default) - the dispersion chart uses the location chart's
 calculation periods, so its limits change where the location chart's do, and
 in a period where it has fewer points with a value than the location chart,
@@ -239,17 +252,18 @@ also gives the default of \code{shift_rule_threshold}, so it can change where th
 algorithm re-establishes the limits.}
 
 \item{dispersion_rules}{The rules for the dispersion chart of a pair (the MR
-chart of "XMR" or the S chart of "XbarS"): \code{NULL}, the name of a rule set or
-a rule set made by \code{\link[=rule_set]{rule_set()}}, as for \code{rules}. The dispersion chart always
-has rule 1, and the shift rule with the id and length \code{rules} gives it; an MR
-chart applies the shift rule only where \code{dispersion_chart_establishment} is
-"independent". \code{NULL}, the default, adds no other rules to an MR chart, and
-all of \code{rules}' other rules to an S chart. A rule set given adds its rules
-other than rule 1 and its own shift rule. A rule that has the shift rule's id
-in \code{rules}, or the id of a different rule in \code{rules}, is an error, because
-the two charts share colour scheme and legend. Ignored, with a warning, for a
-chart type that is not a pair. The returned table has the dispersion chart's
-rule columns and \code{highlight}, prefixed \code{mr_} or \code{s_}.}
+chart of "XMR", the S chart of "XbarS" or the R chart of "XbarR"): \code{NULL},
+the name of a rule set or a rule set made by \code{\link[=rule_set]{rule_set()}}, as for \code{rules}.
+The dispersion chart always has rule 1, and the shift rule with the id and
+length \code{rules} gives it; an MR chart applies the shift rule only where
+\code{dispersion_chart_establishment} is "independent". \code{NULL}, the default, adds
+no other rules to an MR chart, and all of \code{rules}' other rules to an S or R
+chart. A rule set given adds its rules other than rule 1 and its own shift
+rule. A rule that has the shift rule's id in \code{rules}, or the id of a
+different rule in \code{rules}, is an error, because the two charts share colour
+scheme and legend. Ignored, with a warning, for a chart type that is not a
+pair. The returned table has the dispersion chart's rule columns and
+\code{highlight}, prefixed \code{mr_}, \code{s_} or \code{r_}.}
 
 \item{floating_median}{Whether to add a floating median line to the chart,
 calculated based on the final floating_median_n data points on the chart:
@@ -405,7 +419,8 @@ rule set gives another. It will be removed in autospc 0.5.0.}
 }
 \value{
 With \code{plot_chart = TRUE} (the default), an \code{autospc_plot}: a ggplot
-of the chart, or of the pair for \code{chart_type = "XMR"} or \code{"XbarS"}, which
+of the chart, or of the pair for \code{chart_type = "XMR"}, \code{"XbarS"} or
+\code{"XbarR"}, which
 also carries the analysed chart objects it was drawn from and the parameters
 it was drawn with. Anything that works on a ggplot works on it, including
 \code{+}, \code{print()} and \code{ggplot2::ggsave()}, and \code{as.data.frame()} gives the

@@ -10,7 +10,8 @@ statistics_series <- function() {
     x = 1:40,
     y = as.integer(stats::rpois(40, 12)),
     n = rep(100L, 40),
-    s = rep(c(2.5, 3, 3.5, 4), 10L)
+    s = rep(c(2.5, 3, 3.5, 4), 10L),
+    r = rep(c(6, 7.5, 9, 10), 10L)
   ))
 }
 

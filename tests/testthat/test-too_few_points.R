@@ -229,7 +229,8 @@ test_that("a short series returns the columns a full one does", {
       x = seq_len(rows),
       y = as.integer(stats::rpois(rows, 50)),
       n = rep(100L, rows),
-      s = rep(c(4, 5, 6), length.out = rows)
+      s = rep(c(4, 5, 6), length.out = rows),
+      r = rep(c(10, 12, 14), length.out = rows)
     ))
   }
 
@@ -240,7 +241,7 @@ test_that("a short series returns the columns a full one does", {
     return(suppressWarnings(
       autospc(data,
         chart_type = chart_type,
-        x = "x", y = "y", n = "n", s = "s",
+        x = "x", y = "y", n = "n", s = "s", r = "r",
         period_min = 21L,
         max_exclusions = 3L,
         plot_chart = FALSE

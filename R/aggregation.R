@@ -131,3 +131,70 @@ combine_subgroup_rows <- function(data) {
 
   return(combined)
 }
+
+
+#' Aggregate subgroup data into one mean, size and range per x
+#'
+#' For the charts whose limits come from subgroup ranges. Data given one row
+#' per subgroup already holds its mean `y`, size `n` and range `r`, one row for
+#' each `x`, and is returned as it is. Otherwise each row is one measurement,
+#' and the rows that share an `x` are combined into a subgroup: its size is the
+#' number of rows, its mean their mean, and its range the largest minus the
+#' smallest.
+#'
+#' `aggregation_na_rm` decides what a measurement with no value does to its
+#' subgroup: by default it leaves the subgroup with no mean and no range, and
+#' with `aggregation_na_rm = TRUE` the measurement is left out. A subgroup with
+#' no measurements left keeps its `x`, with no value.
+#'
+#' @return autospc_chart object of the same class as chart, whose data holds one
+#'   row per `x`, with columns `x`, `y`, `n` and `r`
+#' @noRd
+aggregate_range_statistics <- function(chart) {
+  data <- chart$data
+
+  if ("n" %in% colnames(data)) {
+    chart$data <- data %>%
+      dplyr::select(x, y, n, r)
+
+    return(chart)
+  }
+
+  if (!chart$aggregation_na_rm) {
+    chart$data <- combine_measurements(data)
+
+    return(chart)
+  }
+
+  chart$data <- data %>%
+    dplyr::distinct(x) %>%
+    dplyr::left_join(
+      combine_measurements(dplyr::filter(data, !is.na(y))),
+      by = "x"
+    )
+
+  return(chart)
+}
+
+
+#' Combine the measurements that share an x into one subgroup
+#'
+#' The range is worked out before the mean, which takes the name `y`.
+#'
+#' @param data One row per measurement, with columns `x` and `y`.
+#'
+#' @return A data frame of one row per `x`, with columns `x`, `y`, `n` and `r`.
+#' @noRd
+combine_measurements <- function(data) {
+  combined <- data %>%
+    dplyr::group_by(x) %>%
+    dplyr::summarise(
+      r = max(y) - min(y),
+      n = dplyr::n(),
+      y = mean(y),
+      .groups = "drop"
+    ) %>%
+    dplyr::select(x, y, n, r)
+
+  return(combined)
+}

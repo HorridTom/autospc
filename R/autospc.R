@@ -13,8 +13,8 @@
 #' @param y Name of column (passed using tidyselect semantics) to use as:
 #' \itemize{
 #'  \item the variable to be plotted for XMR charts,
-#'  \item the measurement for XbarS charts or, where `n` and `s` are given, the
-#'  mean of the measurements each row summarises,
+#'  \item the measurement for XbarS and XbarR charts or, where `n` and `s` (or
+#'  `n` and `r`) are given, the mean of the measurements each row summarises,
 #'  \item count (plotted on the vertical axis) for C and C' charts,
 #'  \item numerator of the proportion (plotted on the vertical axis) for P and
 #'  P' charts,
@@ -24,16 +24,24 @@
 #'  details.
 #' @param n Name of column (passed using tidyselect semantics) to use as
 #' denominator for P and P' charts, as the area of opportunity each count was
-#' made over for U and U' charts, and for XbarS charts as the number of
-#' measurements each row summarises. For U and U' charts `n` need not be a whole
-#' number, and its unit sets the unit of the rate: for infections per 1,000
-#' central line days, `n` is the number of central line days divided by 1,000.
+#' made over for U and U' charts, and for XbarS and XbarR charts as the number
+#' of measurements each row summarises. For U and U' charts `n` need not be a
+#' whole number, and its unit sets the unit of the rate: for infections per
+#' 1,000 central line days, `n` is the number of central line days divided by
+#' 1,000.
 #' \cr
 #' See \code{vignette("data-requirements", package = "autospc")} for more
 #' details.
 #' @param s Name of column (passed using tidyselect semantics) holding the
 #' sample standard deviation of the measurements each row summarises, for XbarS
 #' charts. Rows that share an `x` are combined into one subgroup.
+#' \cr
+#' See \code{vignette("data-requirements", package = "autospc")} for more
+#' details.
+#' @param r Name of column (passed using tidyselect semantics) holding the
+#' range of the measurements each row summarises, the largest minus the
+#' smallest, for XbarR charts. Data given this way must have one row per
+#' subgroup, and every subgroup must be the same size.
 #' \cr
 #' See \code{vignette("data-requirements", package = "autospc")} for more
 #' details.
@@ -46,8 +54,10 @@
 #' subgroup is discarded the subgroup itself is missing. Has no effect on data
 #' that is already one row per subgroup, or on X and MR charts.
 #' @param chart_type The type of chart you wish to plot. Must must have length
-#' one. Available options are: "XMR", "X", "MR", "XbarS", "Xbar", "S", "C",
-#' "C'", "P", "P'", "U", "U'".
+#' one. Available options are: "XMR", "X", "MR", "XbarS", "Xbar", "S",
+#' "XbarR", "Xbar(R)", "R", "C", "C'", "P", "P'", "U", "U'". "Xbar" is the Xbar
+#' chart with limits from the subgroup standard deviations, as in "XbarS", and
+#' "Xbar(R)" the one with limits from the subgroup ranges, as in "XbarR".
 #'
 #' ## Algorithm Parameters
 #' Parameters that control behaviour of the algorithm used to re-establish
@@ -104,7 +114,8 @@
 #' value after that range instead, and the points between have no limits. Gaps
 #' at the start or end of the series are ignored.
 #' @param dispersion_chart_establishment How the dispersion chart of a pair (the
-#' MR chart of "XMR", the S chart of "XbarS") establishes its limits:
+#' MR chart of "XMR", the S chart of "XbarS", the R chart of "XbarR")
+#' establishes its limits:
 #' "forced" (the default) - the dispersion chart uses the location chart's
 #' calculation periods, so its limits change where the location chart's do, and
 #' in a period where it has fewer points with a value than the location chart,
@@ -147,18 +158,20 @@
 #' `highlight` holds the id of the first rule each point breaks. A rule set
 #' also gives the default of `shift_rule_threshold`, so it can change where the
 #' algorithm re-establishes the limits.
+
 #' @param dispersion_rules The rules for the dispersion chart of a pair (the MR
-#' chart of "XMR" or the S chart of "XbarS"): `NULL`, the name of a rule set or
-#' a rule set made by [rule_set()], as for `rules`. The dispersion chart always
-#' has rule 1, and the shift rule with the id and length `rules` gives it; an MR
-#' chart applies the shift rule only where `dispersion_chart_establishment` is
-#' "independent". `NULL`, the default, adds no other rules to an MR chart, and
-#' all of `rules`' other rules to an S chart. A rule set given adds its rules
-#' other than rule 1 and its own shift rule. A rule that has the shift rule's id
-#' in `rules`, or the id of a different rule in `rules`, is an error, because
-#' the two charts share colour scheme and legend. Ignored, with a warning, for a
-#' chart type that is not a pair. The returned table has the dispersion chart's
-#' rule columns and `highlight`, prefixed `mr_` or `s_`.
+#' chart of "XMR", the S chart of "XbarS" or the R chart of "XbarR"): `NULL`,
+#' the name of a rule set or a rule set made by [rule_set()], as for `rules`.
+#' The dispersion chart always has rule 1, and the shift rule with the id and
+#' length `rules` gives it; an MR chart applies the shift rule only where
+#' `dispersion_chart_establishment` is "independent". `NULL`, the default, adds
+#' no other rules to an MR chart, and all of `rules`' other rules to an S or R
+#' chart. A rule set given adds its rules other than rule 1 and its own shift
+#' rule. A rule that has the shift rule's id in `rules`, or the id of a
+#' different rule in `rules`, is an error, because the two charts share colour
+#' scheme and legend. Ignored, with a warning, for a chart type that is not a
+#' pair. The returned table has the dispersion chart's rule columns and
+#' `highlight`, prefixed `mr_`, `s_` or `r_`.
 #' @param floating_median Whether to add a floating median line to the chart,
 #' calculated based on the final floating_median_n data points on the chart:
 #' "no" - do not display a floating median,
@@ -276,7 +289,8 @@
 #' rule set gives another. It will be removed in autospc 0.5.0.
 #'
 #' @return With `plot_chart = TRUE` (the default), an `autospc_plot`: a ggplot
-#' of the chart, or of the pair for `chart_type = "XMR"` or `"XbarS"`, which
+#' of the chart, or of the pair for `chart_type = "XMR"`, `"XbarS"` or
+#' `"XbarR"`, which
 #' also carries the analysed chart objects it was drawn from and the parameters
 #' it was drawn with. Anything that works on a ggplot works on it, including
 #' `+`, `print()` and `ggplot2::ggsave()`, and `as.data.frame()` gives the
@@ -335,6 +349,7 @@ autospc <- function(data,
                     y,
                     n,
                     s,
+                    r,
                     aggregation_na_rm = FALSE,
                     chart_type = NULL,
                     ## Algorithm Parameters
@@ -420,6 +435,7 @@ autospc <- function(data,
   y_name <- resolve_column_name(rlang::enquo(y), fallback = "y")
   n_name <- resolve_column_name(rlang::enquo(n), fallback = "n")
   s_name <- resolve_column_name(rlang::enquo(s), fallback = "s")
+  r_name <- resolve_column_name(rlang::enquo(r), fallback = "r")
 
   # `[[` gives NULL for a column that is not in the data, which the checks
   # below report
@@ -478,20 +494,25 @@ autospc <- function(data,
     warn_pair_argument_ignored("dispersion_rules", chart_type)
   }
 
+  # The two charts of a pair can each raise the same warning while they are
+  # built, analysed and drawn; it is given once
+  once <- warn_once()
+
   # Build the chart objects: one chart, or a pair.
-  charts <- rlang::exec(build_charts,
+  charts <- once(rlang::exec(build_charts,
     chart_type = chart_type,
     data = data,
     x = x_name,
     y = y_name,
     n = n_name,
     s = s_name,
+    r = r_name,
     dispersion_rules = arguments$dispersion_rules,
     !!!chart_args
-  )
+  ))
 
   # Run the analysis
-  charts <- analyse_charts(charts)
+  charts <- once(analyse_charts(charts))
 
   # Resolve visualisation parameters, based on chart type. The chart asked is
   # the one drawn in the main panel: the location chart of a pair, or the only
@@ -512,8 +533,8 @@ autospc <- function(data,
     return(charts_as_table(charts = charts))
   }
 
-  return(autospc_plot(
+  return(once(autospc_plot(
     charts = charts,
     visualisation_params = visualisation_params
-  ))
+  )))
 }

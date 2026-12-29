@@ -10,9 +10,16 @@ facet_stages(data, split_at, plot_chart = TRUE, ...)
 \item{data}{A data frame. For column requirements by chart type, see
 \code{vignette("data-requirements", package = "autospc")}.}
 
-\item{split_at}{A vector of positions in the analysed series, which holds
-one point per subgroup in x order, specifying the stages to display results
-at. Names specify facet strip labels.}
+\item{split_at}{One or more values on the horizontal axis, of the same type
+as \code{x}, giving the stages to display results at. Each stage is the series as
+it stood at one of these values: every point with an \code{x} at or before it. A
+value need not be the \code{x} of a point. A value before the first point is an
+error, and a value after the last point is taken as the last point, with a
+warning. A last stage holding the whole series is always drawn. The stages
+are drawn from top to bottom in \code{x} order. Names give the facet strip
+labels; a stage without a name, including the last stage where \code{split_at}
+stops short of the end of the series, is labelled with its position among
+the stages. Each stage's label must differ from the others.}
 
 \item{plot_chart}{Boolean specifying whether to plot the chart. If not, the
 subgroup-aggregated data is returned with centre line, control limits and
@@ -39,7 +46,7 @@ data arrived.
 # Show progression of C' chart for count of monthly attendances over time
 facet_stages(
   ed_attendances_monthly,
-  split_at = c(30L, 60L, 90L),
+  split_at = as.Date(c("2017-11-01", "2020-05-01", "2022-11-01")),
   chart_type = "C'",
   x = month_start,
   y = att_all,

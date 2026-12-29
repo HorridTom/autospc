@@ -260,7 +260,10 @@ test_that("facet_stages restarts each stage whose data reaches past the gap", {
     plot_chart = FALSE
   )
 
-  expect_identical(table$stage[table$restart], c("2", "3"))
+  expect_identical(
+    as.character(table$stage[table$restart]),
+    c("2", "3")
+  )
   expect_identical(table$x[table$restart], c(62L, 62L))
 })
 

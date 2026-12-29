@@ -208,9 +208,9 @@ test_that("facet_stages names the caller's x column in the warning", {
 
 
 test_that("split_at and the last stage count rows that have an x", {
-  # facet_stages() is cumulative: each stage is the series up to its split
-  # point, so with 3 of 25 rows dropped the stages hold 12 and 22 rows rather
-  # than 12 and 25
+  # facet_stages() is cumulative: each stage is the series up to its value of
+  # split_at. The rows with x 1 to 3 have no x and are dropped, so the stage
+  # up to x = 12 holds 9 rows, and the last stage 22 rows rather than 25
   previous <- options(autospc.warn_missing_x = FALSE)
   on.exit(options(previous), add = TRUE)
 
@@ -221,5 +221,5 @@ test_that("split_at and the last stage count rows that have an x", {
     )
   )
 
-  expect_identical(as.integer(table(result$stage)), c(12L, 22L))
+  expect_identical(as.integer(table(result$stage)), c(9L, 22L))
 })

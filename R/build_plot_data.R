@@ -158,7 +158,19 @@ combine_plot_data <- function(plot_data,
   if (faceted) {
     stages <- lapply(plot_data, function(each) each$table)
 
-    return(dplyr::bind_rows(stages, .id = "stage"))
+    labels <- names(plot_data)
+
+    if (is.null(labels)) {
+      labels <- as.character(seq_along(plot_data))
+      names(stages) <- labels
+    }
+
+    # stage is a factor with its levels in stage order, so that the facets are
+    # drawn in that order
+    return(
+      dplyr::bind_rows(stages, .id = "stage") %>%
+        dplyr::mutate(stage = factor(stage, levels = labels))
+    )
   }
 
   # The facets have returned above, so what is left is one chart, or the

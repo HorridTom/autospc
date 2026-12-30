@@ -718,8 +718,13 @@ baseline_period_length <- function(chart,
 #' Describe the periods the algorithm formed
 #'
 #' Four columns, each a function of the limits table alone: where the limits
-#' changed, where each period starts, an identifier for the period, and the
-#' direction the centre line moved at each change.
+#' changed, the `x` of the first point of each period, an identifier for the
+#' period, and the direction the centre line moved at each change.
+#'
+#' The identifier made here is the period type followed by the `x` of the
+#' period's first point, which no other period shares, even across the
+#' segments of a series with restarts. `finish_analysis_table()` replaces it
+#' with the period type followed by the period's number.
 #'
 #' `extension_row()` sets these columns itself on the rows
 #' `extend_limits_beyond_data()` adds past the end of the data, from the period
@@ -738,8 +743,8 @@ add_period_columns <- function(data) {
     dplyr::mutate(period_start = dplyr::if_else(limit_change == TRUE |
       is.na(limit_change) |
       break_point == TRUE,
-    dplyr::row_number(),
-    NA_integer_
+    x,
+    x[NA_integer_]
     ))
 
   data$period_start <- fill_na(data$period_start)

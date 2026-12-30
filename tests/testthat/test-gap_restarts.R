@@ -208,8 +208,10 @@ test_that("a gap ending in a prevented range restarts after the range", {
 
   expect_identical(restart_x(table), 71L)
   expect_identical(stranded_x(table), 62:70)
-  # the stranded points are counted among the observations before the restart
-  expect_identical(table$plot_period[table$x == 71], "calculation50")
+  # the period after the restart starts at the restart, after the stranded
+  # points, and is the second calculation period
+  expect_identical(table$period_start[table$x == 71], 71L)
+  expect_identical(table$plot_period[table$x == 71], "calculation2")
 })
 
 
@@ -260,7 +262,10 @@ test_that("facet_stages restarts each stage whose data reaches past the gap", {
     plot_chart = FALSE
   )
 
-  expect_identical(table$stage[table$restart], c("2", "3"))
+  expect_identical(
+    as.character(table$stage[table$restart]),
+    c("2", "3")
+  )
   expect_identical(table$x[table$restart], c(62L, 62L))
 })
 

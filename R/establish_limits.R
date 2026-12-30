@@ -85,9 +85,8 @@ establish_limits <- function(chart) {
 #'
 #' @return A list: `chart`, holding the segment's analysis in `chart$history`
 #'   and `chart$result$table`, with the history's row numbers counted in the
-#'   whole series; `has_limits`, whether the segment had enough points for a
-#'   period; and `observed`, the number of its rows that hold an observation,
-#'   including any stranded points after a gap.
+#'   whole series; and `has_limits`, whether the segment had enough points for
+#'   a period.
 #' @noRd
 analyse_segment <- function(chart,
                             rows,
@@ -102,7 +101,6 @@ analyse_segment <- function(chart,
 
   prepared_data <- segment_data(chart, rows = rows)
   rows_before <- if (length(rows) > 0L) rows[[1L]] - 1L else 0L
-  stranded_points <- sum(rows %in% gap_restarts(chart)$stranded_points)
 
   chart$data <- prepared_data
   chart$history <- list()
@@ -133,8 +131,7 @@ analyse_segment <- function(chart,
 
     return(list(
       chart = chart,
-      has_limits = FALSE,
-      observed = nrow(observed_data) + stranded_points
+      has_limits = FALSE
     ))
   } else {
     # [2] There are enough data points to form one period
@@ -477,8 +474,7 @@ analyse_segment <- function(chart,
 
   return(list(
     chart = chart,
-    has_limits = TRUE,
-    observed = nrow(observed_data) + stranded_points
+    has_limits = TRUE
   ))
 }
 
@@ -503,7 +499,6 @@ analyse_segment_over_location_periods <- function(chart,
                                                   rows,
                                                   trend_applies) {
   prepared_data <- segment_data(chart, rows = rows)
-  stranded_points <- sum(rows %in% gap_restarts(chart)$stranded_points)
 
   chart$data <- prepared_data
   chart$history <- list()
@@ -529,8 +524,7 @@ analyse_segment_over_location_periods <- function(chart,
 
     return(list(
       chart = chart,
-      has_limits = FALSE,
-      observed = nrow(observed_data) + stranded_points
+      has_limits = FALSE
     ))
   }
 
@@ -546,7 +540,7 @@ analyse_segment_over_location_periods <- function(chart,
   # period columns are set to missing
   no_period <- is.na(limits_table$period_type)
   limits_table$limit_change[no_period] <- NA
-  limits_table$period_start[no_period] <- NA_integer_
+  limits_table$period_start[no_period] <- NA
   limits_table$plot_period[no_period] <- NA_character_
   limits_table$cl_change[no_period] <- NA_real_
 
@@ -558,8 +552,7 @@ analyse_segment_over_location_periods <- function(chart,
 
   return(list(
     chart = chart,
-    has_limits = TRUE,
-    observed = nrow(observed_data) + stranded_points
+    has_limits = TRUE
   ))
 }
 

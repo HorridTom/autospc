@@ -38,6 +38,6 @@ test_that("Consecutive opposite shifts are considered distinct", {
 
   expect_equal(
     calc_period_starts[2],
-    50L
+    ed_attendances_monthly$month_start[[50L]]
   )
 })

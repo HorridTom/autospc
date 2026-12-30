@@ -3,7 +3,7 @@
 test_that("facet_stages produces correct data output", {
   faceted_results <- facet_stages(
     ed_attendances_monthly,
-    split_at = c(30L, 60L, 90L),
+    split_at = ed_attendances_monthly$month_start[c(30L, 60L, 90L)],
     chart_type = "C'",
     x = month_start,
     y = att_all,
@@ -83,7 +83,7 @@ test_that("facet_stages produces correct data output", {
 test_that("", {
   faceted_plot <- facet_stages(
     ed_attendances_monthly,
-    split_at = c(30L, 60L, 90L),
+    split_at = ed_attendances_monthly$month_start[c(30L, 60L, 90L)],
     chart_type = "C'",
     x = month_start,
     y = att_all,
@@ -409,7 +409,7 @@ test_that("it carries one analysed chart per facet, in stage order", {
       function(chart) nrow(chart$result$table),
       integer(1)
     ),
-    c(30L, 60L, 90L)
+    c("1" = 30L, "2" = 60L, "3" = 90L)
   )
 })
 
@@ -757,43 +757,36 @@ test_that("the end of the analysed series is added where it is not asked for", {
 })
 
 
-test_that("split points beyond the end of the analysed series become its last point", {
+test_that("split_at values after the last point become its last point", {
   expect_identical(
-    suppressWarnings(
-      normalise_split_at(split_at = c(20L, 44L), n_points = 43L)
-    ),
+    suppressWarnings(split_at_positions(split_at = c(20, 44), x = 1:43)),
     c(20L, 43L)
   )
 
   expect_identical(
-    suppressWarnings(
-      normalise_split_at(split_at = c(44L, 45L), n_points = 43L)
-    ),
-    43L
+    suppressWarnings(split_at_positions(split_at = c(44, 45), x = 1:43)),
+    c(43L, 43L)
   )
 })
 
 
-test_that("a split point beyond the end of the analysed series warns", {
+test_that("a split_at value after the last point warns", {
   expect_warning(
-    normalise_split_at(split_at = c(44L, 45L), n_points = 43L),
-    "beyond the end of the analysed series \\(44, 45\\)"
+    split_at_positions(split_at = c(44, 45), x = 1:43),
+    "after the last point of the series \\(44, 45\\)"
   )
 
   expect_no_warning(
-    normalise_split_at(split_at = c(20L, 43L), n_points = 43L),
-    message = "beyond the end of the analysed series"
+    split_at_positions(split_at = c(20, 43), x = 1:43),
+    message = "after the last point of the series"
   )
 })
 
 
-test_that("normalise_split_at keeps the facet names", {
+test_that("split_at_positions keeps the facet names", {
   expect_identical(
     suppressWarnings(
-      normalise_split_at(
-        split_at = c(early = 20L, late = 44L),
-        n_points = 43L
-      )
+      split_at_positions(split_at = c(early = 20, late = 44), x = 1:43)
     ),
     c(early = 20L, late = 43L)
   )
@@ -820,7 +813,8 @@ test_that("the table of a faceted chart of one stage names the stage", {
     plot_chart = FALSE
   )
 
-  expect_identical(unique(table$stage), "1")
+  expect_identical(levels(table$stage), "1")
+  expect_identical(as.character(unique(table$stage)), "1")
 })
 
 
@@ -845,23 +839,28 @@ test_that("a stage's display limits are joined only to that stage's limits", {
   lines <- plot$data %>%
     dplyr::filter(plotted_line %in% c("cl", "ucl", "lcl"))
 
-  first_x <- function(stage, period) {
-    return(min(lines$x[lines$stage == stage & lines$plot_period == period]))
+  first_x <- function(stage, type, start) {
+    return(min(lines$x[lines$stage == stage &
+      lines$period_type == type &
+      lines$period_start == start]))
   }
 
   # the display period continues from the point before it in its own stage
-  expect_identical(first_x("2", "display74"), 73L)
+  expect_identical(first_x("2", "display", 74L), 73L)
 
   # and the calculation period of the next stage starts at its own first
   # point, leaving a gap at the re-establishment
-  expect_identical(first_x("3", "calculation74"), 74L)
+  expect_identical(first_x("3", "calculation", 74L), 74L)
 
   # no stage's calculation lines start before the period's first point
   starts <- lines %>%
     dplyr::filter(period_type == "calculation") %>%
     dplyr::group_by(stage, plot_period) %>%
-    dplyr::summarise(first = min(x), .groups = "drop")
+    dplyr::summarise(
+      first = min(x),
+      period_start = dplyr::first(period_start),
+      .groups = "drop"
+    )
 
-  period_first_x <- as.integer(sub("calculation", "", starts$plot_period))
-  expect_identical(starts$first, period_first_x)
+  expect_identical(starts$first, starts$period_start)
 })

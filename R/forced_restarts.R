@@ -219,11 +219,11 @@ join_segment_histories <- function(analysed,
 
 #' Join the segments' analysed tables into one
 #'
-#' Each segment after a restart has its periods numbered after the
-#' observations of the segments before it, so that no two segments share a
-#' `plot_period`. Its first observation is a break point where the segment has
-#' limits, and its `cl_change` is the direction from the last centre line
-#' before it, or 0 where there is none.
+#' The first observation of each segment after a restart is a break point
+#' where the segment has limits, and its `cl_change` is the direction from the
+#' last centre line before it, or 0 where there is none. The segments' periods
+#' start at different values of `x`, so no two segments share a
+#' `plot_period`.
 #'
 #' @param analysed The segments, as `analyse_segment()` returns them.
 #' @param segments The rows of each segment, as `segment_rows()` returns them.
@@ -250,11 +250,6 @@ join_segment_tables <- function(analysed,
     return(dplyr::bind_rows(tables))
   }
 
-  observed_before <- cumsum(c(
-    0L,
-    vapply(analysed, function(segment) segment$observed, integer(1L))
-  ))
-
   restart_breaks <- integer(0)
 
   for (segment in seq_along(tables)[-1L]) {
@@ -270,12 +265,6 @@ join_segment_tables <- function(analysed,
 
     tables[[segment]] <- tables[[segment]] %>%
       dplyr::mutate(
-        period_start = period_start + observed_before[[segment]],
-        plot_period = dplyr::if_else(
-          is.na(plot_period),
-          NA_character_,
-          paste0(period_type, period_start)
-        ),
         break_point = dplyr::if_else(
           dplyr::row_number() == first_observed,
           TRUE,

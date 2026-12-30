@@ -7,9 +7,16 @@
 #' data arrived.
 #'
 #' @inheritParams autospc
-#' @param split_at A vector of positions in the analysed series, which holds
-#' one point per subgroup in x order, specifying the stages to display results
-#' at. Names specify facet strip labels.
+#' @param split_at One or more values on the horizontal axis, of the same type
+#' as `x`, giving the stages to display results at. Each stage is the series as
+#' it stood at one of these values: every point with an `x` at or before it. A
+#' value need not be the `x` of a point. A value before the first point is an
+#' error, and a value after the last point is taken as the last point, with a
+#' warning. A last stage holding the whole series is always drawn. The stages
+#' are drawn from top to bottom in `x` order. Names give the facet strip
+#' labels; a stage without a name, including the last stage where `split_at`
+#' stops short of the end of the series, is labelled with its position among
+#' the stages. Each stage's label must differ from the others.
 #' @param ... Arguments passed to [autospc::autospc()]
 #'
 #' @returns With `plot_chart = TRUE` (the default), an `autospc_plot`: one
@@ -23,7 +30,7 @@
 #' # Show progression of C' chart for count of monthly attendances over time
 #' facet_stages(
 #'   ed_attendances_monthly,
-#'   split_at = c(30L, 60L, 90L),
+#'   split_at = as.Date(c("2017-11-01", "2020-05-01", "2022-11-01")),
 #'   chart_type = "C'",
 #'   x = month_start,
 #'   y = att_all,
@@ -156,11 +163,13 @@ facet_stages <- function(data,
     aggregation_na_rm = arguments$aggregation_na_rm
   ))
 
-  # The split points count points in the analysed series, so the series is
+  # Each stage is the analysed series up to a value of x, so the series is
   # aggregated and put in x order before it is split.
   whole_series <- once(order_series(aggregate_data(whole_series)))
 
   df_rn <- whole_series$data
+
+  split_at <- split_at_positions(split_at = split_at, x = df_rn$x)
 
   # Resolved once for the call, from the chart of the whole series.
   visualisation_params <- resolve_default_visualisation_params(
@@ -172,6 +181,8 @@ facet_stages <- function(data,
     split_at = split_at,
     n_points = nrow(df_rn)
   )
+
+  labels <- stage_labels(split_at)
 
   data_splits_list <- create_splits_list(
     data = df_rn,
@@ -199,13 +210,9 @@ facet_stages <- function(data,
     }
   ))
 
-  # The facets take their names from split_at where it has them, and their
-  # positions where it does not.
-  stage_names <- names(charts)
-
-  if (is.null(stage_names)) {
-    stage_names <- as.character(seq_along(charts))
-  }
+  # Each chart carries its stage's label, which becomes the stage column of the
+  # table and the strip label of its facet
+  names(charts) <- labels
 
   # A facet is named for its stage rather than for its chart type
   report_analysis(
@@ -213,7 +220,7 @@ facet_stages <- function(data,
     show_limits = visualisation_params$show_limits,
     verbosity = arguments$verbosity,
     log_file_path = arguments$log_file_path,
-    labels = stage_names,
+    labels = labels,
     short_message = stages_short_message
   )
 
@@ -232,30 +239,91 @@ facet_stages <- function(data,
 }
 
 
-#' The split points a call is run with
+#' The number of points in each stage, from the values of x the caller gave
 #'
-#' Sorted, with any value beyond the end of the analysed series taken as its
-#' last point, duplicates removed, and the last point added if it is not
-#' already there. Facet names are kept.
+#' Each stage holds every point with an `x` at or before its value, so the
+#' number of points in it is the number of values of `x` up to that value.
 #'
 #' @param split_at The `split_at` the caller gave.
+#' @param x The `x` column of the analysed series, in order, with no missing
+#'   values.
+#' @param call The environment the error is reported from.
+#'
+#' @return An integer vector with one number of points for each value of
+#'   `split_at`, in the same order and with the same names.
+#' @noRd
+split_at_positions <- function(split_at,
+                               x,
+                               call = rlang::caller_env()) {
+  is_values <- length(split_at) > 0L &&
+    !is.list(split_at) &&
+    !is.character(split_at) &&
+    !is.factor(split_at) &&
+    !anyNA(split_at)
+
+  if (!is_values) {
+    rlang::abort(
+      paste0(
+        "`split_at` must be one or more values on the horizontal axis, with ",
+        "no missing values, not ", describe_value(split_at), "."
+      ),
+      call = call
+    )
+  }
+
+  check_axis_type(
+    value = split_at,
+    name = "split_at",
+    observed_x = x,
+    call = call
+  )
+
+  before <- split_at < x[[1L]]
+
+  if (any(before)) {
+    rlang::abort(
+      paste0(
+        "`split_at` values before the first point of the series (",
+        paste(format(unique(split_at[before])), collapse = ", "),
+        ") would give a stage with no points. The first point is at ",
+        format(x[[1L]]), "."
+      ),
+      call = call
+    )
+  }
+
+  after <- split_at > x[[length(x)]]
+
+  if (any(after)) {
+    warning(paste0(
+      "split_at values after the last point of the series (",
+      paste(format(unique(split_at[after])), collapse = ", "),
+      ") have been taken as its last point, ", format(x[[length(x)]]), "."
+    ))
+  }
+
+  # findInterval() counts the values of x at or before each value of split_at
+  positions <- findInterval(as.numeric(split_at), as.numeric(x))
+  names(positions) <- names(split_at)
+
+  return(positions)
+}
+
+
+#' The split points a call is run with
+#'
+#' Sorted, with duplicates removed, and the last point added if it is not
+#' already there. Facet names are kept.
+#'
+#' @param split_at The number of points in each stage, from
+#'   `split_at_positions()`.
 #' @param n_points The number of points in the analysed series.
 #'
 #' @return An integer vector of positions in the analysed series.
 #' @noRd
 normalise_split_at <- function(split_at,
                                n_points) {
-  beyond <- split_at > n_points
-
-  if (any(beyond)) {
-    warning(paste0(
-      "split_at values beyond the end of the analysed series (",
-      paste(unique(split_at[beyond]), collapse = ", "),
-      ") have been taken as its last point, ", n_points, "."
-    ))
-  }
-
-  split_at <- sort(pmin(split_at, n_points))
+  split_at <- sort(split_at)
   split_at <- split_at[!duplicated(split_at)]
 
   if (split_at[length(split_at)] != n_points) {
@@ -263,6 +331,40 @@ normalise_split_at <- function(split_at,
   }
 
   return(split_at)
+}
+
+
+#' The label of each stage
+#'
+#' A stage is labelled with its name in `split_at` where it has one, and with
+#' its position among the stages where it does not, so that a stage without a
+#' name, such as the last stage when `split_at` stops short of the end of the
+#' series, does not take the others' names away.
+#'
+#' @param split_at The normalised split points.
+#'
+#' @return A character vector with one label per stage, in stage order.
+#' @noRd
+stage_labels <- function(split_at) {
+  labels <- as.character(seq_along(split_at))
+  given <- names(split_at)
+
+  if (!is.null(given)) {
+    named <- !is.na(given) & given != ""
+    labels[named] <- given[named]
+  }
+
+  repeated <- unique(labels[duplicated(labels)])
+
+  if (length(repeated) > 0L) {
+    stop(paste0(
+      "Each stage needs a label of its own, but more than one stage is ",
+      "labelled ", list_with_and(paste0("\"", repeated, "\"")), ". A stage ",
+      "without a name in split_at is labelled with its position."
+    ))
+  }
+
+  return(labels)
 }
 
 

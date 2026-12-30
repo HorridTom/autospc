@@ -268,7 +268,8 @@ test_that("a gap in a later period takes that period's sd estimate", {
 
   result <- as_proportion_chart(d, "P")
 
-  expect_identical(result$plot_period[39], "calculation31")
+  expect_identical(result$period_start[39], 31L)
+  expect_identical(result$plot_period[39], "calculation2")
   expect_equal(result$cl[40], 50)
   expect_equal(result$ucl[40], 50 + 3 * 50 / sqrt(400))
   expect_equal(result$lcl[40], 50 - 3 * 50 / sqrt(400))

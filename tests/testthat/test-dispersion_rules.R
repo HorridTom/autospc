@@ -211,7 +211,8 @@ test_that("dispersion_rules is ignored, with a warning, for a chart that is not 
 
   expect_warning(
     facet_stages(pair_data,
-      split_at = c(40L, 80L), chart_type = "C", x = month_start, y = att_all,
+      split_at = pair_data$month_start[c(40L, 80L)], chart_type = "C",
+      x = month_start, y = att_all,
       dispersion_rules = "provost_murray", plot_chart = FALSE
     ),
     class = "autospc_dispersion_rules_ignored_warning"

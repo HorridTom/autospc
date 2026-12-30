@@ -509,7 +509,7 @@ test_that("r1_col must still be a colour", {
 test_that("facet_stages() takes r2_col with a deprecation warning", {
   expect_warning(
     plot <- facet_stages(drawing_data,
-      split_at = c(40L, 80L),
+      split_at = drawing_data$month_start[c(40L, 80L)],
       chart_type = "C'",
       x = month_start,
       y = att_all,

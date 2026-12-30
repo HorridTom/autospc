@@ -147,7 +147,8 @@ analysis_table_columns <- function(chart) {
 #'
 #' The columns not listed here - `x`, `series`, the data columns and `log` -
 #' are on the table by the time either path finishes, so their type comes from
-#' the data or from the code that made them.
+#' the data or from the code that made them. `period_start` is listed, but
+#' `fill_analysis_columns()` gives it the type of `x`.
 #'
 #' @param chart The chart being analysed.
 #'
@@ -202,6 +203,9 @@ fill_analysis_columns <- function(table,
     table[[column]] <- rep(types[[column]][NA_integer_], nrow(table))
   }
 
+  # period_start holds values of x, so it takes the type of x
+  table$period_start <- table$x[rep(NA_integer_, nrow(table))]
+
   table$limit_extension <- rep(FALSE, nrow(table))
 
   return(table)
@@ -211,8 +215,9 @@ fill_analysis_columns <- function(table,
 #' Finish a chart's analysis table
 #'
 #' What both paths through `establish_limits()` end with: the floating median,
-#' `restart`, TRUE at the first row of each segment after a restart, and
-#' the columns in the order `analysis_table_columns()` declares.
+#' `restart`, TRUE at the first row of each segment after a restart,
+#' `plot_period` as the period type followed by the period's number, and the
+#' columns in the order `analysis_table_columns()` declares.
 #'
 #' @param chart The chart being analysed, with `chart$result$table` set.
 #'
@@ -238,7 +243,8 @@ finish_analysis_table <- function(chart) {
   restart_at <- restart_rows(chart)
 
   chart$result$table <- chart$result$table %>%
-    dplyr::mutate(restart = dplyr::row_number() %in% restart_at)
+    dplyr::mutate(restart = dplyr::row_number() %in% restart_at) %>%
+    number_periods()
 
   # dispersion_observed is used only while the calculation periods are formed,
   # where shares_calculation_periods() is TRUE
@@ -251,6 +257,36 @@ finish_analysis_table <- function(chart) {
     )
 
   return(chart)
+}
+
+
+#' Name each period by its type and number
+#'
+#' `plot_period` becomes the period type followed by the period's number among
+#' the periods of that type, counted in `x` order: "calculation1",
+#' "calculation2" and so on, and "display1", "display2" and so on. A row with
+#' no period has no `plot_period`.
+#'
+#' @param table A chart's analysis table, with `period_start` holding the `x`
+#'   of the first point of each row's period.
+#'
+#' @return `table`, with `plot_period` replaced.
+#' @noRd
+number_periods <- function(table) {
+  numbered_periods <- table %>%
+    dplyr::mutate(
+      plot_period = dplyr::if_else(
+        is.na(period_type) | is.na(period_start),
+        NA_character_,
+        paste0(
+          period_type,
+          match(period_start, unique(period_start[!is.na(period_start)]))
+        )
+      ),
+      .by = period_type
+    )
+
+  return(numbered_periods)
 }
 
 

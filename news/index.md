@@ -1,5 +1,49 @@
 # Changelog
 
+## autospc 0.3.0.9006
+
+### Lifecycle changes
+
+#### Breaking changes
+
+- **`facet_stages(split_at)` takes values on the horizontal axis, of the
+  same type as `x`, rather than positions in the analysed series**
+  (#349). Each stage covers every point with an `x` at or before its
+  value, so for monthly data with `x` on the first of each month,
+  `split_at = as.Date("2018-05-01")` gives a stage of the series up to
+  and including May 2018. A value need not be the `x` of a point. A
+  value before the first point is an error, and a value after the last
+  point is taken as the last point, with a warning, as before. Positions
+  given for a date or date-time `x` are now an error. **Where `x` is
+  numeric, `split_at` values that were positions are now read as values
+  of `x`**, which gives the same stages only where `x` runs 1, 2, 3, and
+  so on.
+
+- **`period_start` in the returned table contains the `x` of the first
+  point of the row’s period**, with the same type as `x` (#349).
+  Previously it used the period’s position in the series the algorithm
+  analysed. **`plot_period` names each period by its type and its number
+  among the periods of that type**, in `x` order: “calculation1”,
+  “display1”, “calculation2”, and so on. It was previously the period’s
+  type followed by that position.
+
+### Bug fixes
+
+- **[`facet_stages()`](https://horridtom.github.io/autospc/reference/facet_stages.md)
+  draws its stages in order, earliest first** (#348). It drew them in
+  alphabetical order of their labels, so stages named “To May 2018”, “To
+  May 2021” and “To June 2024” were drawn June 2024 first, and ten or
+  more unnamed stages put “10” before “2”. The `stage` column of the
+  table
+  [`facet_stages()`](https://horridtom.github.io/autospc/reference/facet_stages.md)
+  returns is now a factor with its levels in stage order.
+
+- **A stage without a name in `split_at` is labelled with its
+  position**, and the other stages keep their names. Where any stage had
+  no name, including the last stage when `split_at` stops short of the
+  end of the series, every stage was labelled with its position. Two
+  stages with the same label are now an error.
+
 ## autospc 0.3.0.9005
 
 ### Bug fixes

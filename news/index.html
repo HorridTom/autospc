@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autospc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9005</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9006</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,6 +41,22 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0.9006" id="autospc-0309006">autospc 0.3.0.9006<a class="anchor" aria-label="anchor" href="#autospc-0309006"></a></h2>
+<div class="section level3">
+<h3 id="lifecycle-changes-0-3-0-9006">Lifecycle changes<a class="anchor" aria-label="anchor" href="#lifecycle-changes-0-3-0-9006"></a></h3>
+<div class="section level4">
+<h4 id="breaking-changes-0-3-0-9006">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-3-0-9006"></a></h4>
+<ul><li><p><strong><code>facet_stages(split_at)</code> takes values on the horizontal axis, of the same type as <code>x</code>, rather than positions in the analysed series</strong> (#349). Each stage covers every point with an <code>x</code> at or before its value, so for monthly data with <code>x</code> on the first of each month, <code>split_at = as.Date("2018-05-01")</code> gives a stage of the series up to and including May 2018. A value need not be the <code>x</code> of a point. A value before the first point is an error, and a value after the last point is taken as the last point, with a warning, as before. Positions given for a date or date-time <code>x</code> are now an error. <strong>Where <code>x</code> is numeric, <code>split_at</code> values that were positions are now read as values of <code>x</code></strong>, which gives the same stages only where <code>x</code> runs 1, 2, 3, and so on.</p></li>
+<li><p><strong><code>period_start</code> in the returned table contains the <code>x</code> of the first point of the row’s period</strong>, with the same type as <code>x</code> (#349). Previously it used the period’s position in the series the algorithm analysed. <strong><code>plot_period</code> names each period by its type and its number among the periods of that type</strong>, in <code>x</code> order: “calculation1”, “display1”, “calculation2”, and so on. It was previously the period’s type followed by that position.</p></li>
+</ul></div>
+</div>
+<div class="section level3">
+<h3 id="bug-fixes-0-3-0-9006">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-3-0-9006"></a></h3>
+<ul><li><p><strong><code><a href="../reference/facet_stages.html">facet_stages()</a></code> draws its stages in order, earliest first</strong> (#348). It drew them in alphabetical order of their labels, so stages named “To May 2018”, “To May 2021” and “To June 2024” were drawn June 2024 first, and ten or more unnamed stages put “10” before “2”. The <code>stage</code> column of the table <code><a href="../reference/facet_stages.html">facet_stages()</a></code> returns is now a factor with its levels in stage order.</p></li>
+<li><p><strong>A stage without a name in <code>split_at</code> is labelled with its position</strong>, and the other stages keep their names. Where any stage had no name, including the last stage when <code>split_at</code> stops short of the end of the series, every stage was labelled with its position. Two stages with the same label are now an error.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0.9005" id="autospc-0309005">autospc 0.3.0.9005<a class="anchor" aria-label="anchor" href="#autospc-0309005"></a></h2>
 <div class="section level3">

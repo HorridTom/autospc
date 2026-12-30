@@ -47,11 +47,11 @@ information on this dataset see
 facet_stages(
   ed_attendances_monthly %>%
     filter(row_number() <= 32L),
-  split_at = c(
-    "Baseline" = 24L,
-    "Data added beyond baseline" = 28L,
-    "Further data added" = 32L
-  ),
+  split_at = as.Date(c(
+    "Baseline" = "2017-05-01",
+    "Data added beyond baseline" = "2017-09-01",
+    "Further data added" = "2018-01-01"
+  )),
   x = month_start,
   y = att_all,
   chart_type = "C'",

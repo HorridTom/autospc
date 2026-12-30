@@ -240,7 +240,7 @@ test_that("the extension continues the period the series ends in", {
 
   expect_identical(
     result$plot_period[extension],
-    rep(paste0("display", result$period_start[final]), 2L)
+    rep(result$plot_period[final], 2L)
   )
 
   expect_false(any(is.na(result$sd_estimate[extension])))

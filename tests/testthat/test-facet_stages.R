@@ -839,23 +839,28 @@ test_that("a stage's display limits are joined only to that stage's limits", {
   lines <- plot$data %>%
     dplyr::filter(plotted_line %in% c("cl", "ucl", "lcl"))
 
-  first_x <- function(stage, period) {
-    return(min(lines$x[lines$stage == stage & lines$plot_period == period]))
+  first_x <- function(stage, type, start) {
+    return(min(lines$x[lines$stage == stage &
+      lines$period_type == type &
+      lines$period_start == start]))
   }
 
   # the display period continues from the point before it in its own stage
-  expect_identical(first_x("2", "display74"), 73L)
+  expect_identical(first_x("2", "display", 74L), 73L)
 
   # and the calculation period of the next stage starts at its own first
   # point, leaving a gap at the re-establishment
-  expect_identical(first_x("3", "calculation74"), 74L)
+  expect_identical(first_x("3", "calculation", 74L), 74L)
 
   # no stage's calculation lines start before the period's first point
   starts <- lines %>%
     dplyr::filter(period_type == "calculation") %>%
     dplyr::group_by(stage, plot_period) %>%
-    dplyr::summarise(first = min(x), .groups = "drop")
+    dplyr::summarise(
+      first = min(x),
+      period_start = dplyr::first(period_start),
+      .groups = "drop"
+    )
 
-  period_first_x <- as.integer(sub("calculation", "", starts$plot_period))
-  expect_identical(starts$first, period_first_x)
+  expect_identical(starts$first, starts$period_start)
 })

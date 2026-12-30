@@ -16,6 +16,13 @@
   numeric, `split_at` values that were positions are now read as values of
   `x`**, which gives the same stages only where `x` runs 1, 2, 3, and so on.
 
+* **`period_start` in the returned table contains the `x` of the first point of
+  the row's period**, with the same type as `x` (#349). Previously it used the
+  period's position in the series the algorithm analysed. **`plot_period` names
+  each period by its type and its number among the periods of that type**, in
+  `x` order: "calculation1", "display1", "calculation2", and so on. It was
+  previously the period's type followed by that position.
+
 ## Bug fixes
 
 * **`facet_stages()` draws its stages in order, earliest first** (#348).

@@ -32,6 +32,7 @@ test_that("establish_every_shift works correctly", {
   expect_equal(
     result %>%
       dplyr::pull(period_start),
-    c(1L, 30L, 59L)
+    # the months of points 1, 30 and 59
+    as.Date(c("2015-03-01", "2017-08-01", "2020-01-01"))
   )
 })

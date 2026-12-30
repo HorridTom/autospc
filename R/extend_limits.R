@@ -85,7 +85,7 @@ final_period_start <- function(table) {
   starts <- table$period_start[!is.na(table$period_start)]
 
   if (length(starts) == 0L) {
-    return(NA_integer_)
+    return(table$period_start[NA_integer_])
   }
 
   return(starts[length(starts)])

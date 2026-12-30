@@ -273,20 +273,20 @@ finish_analysis_table <- function(chart) {
 #' @return `table`, with `plot_period` replaced.
 #' @noRd
 number_periods <- function(table) {
-  return(
-    table %>%
-      dplyr::mutate(
-        plot_period = dplyr::if_else(
-          is.na(period_type) | is.na(period_start),
-          NA_character_,
-          paste0(
-            period_type,
-            match(period_start, unique(period_start[!is.na(period_start)]))
-          )
-        ),
-        .by = period_type
-      )
-  )
+  numbered_periods <- table %>%
+    dplyr::mutate(
+      plot_period = dplyr::if_else(
+        is.na(period_type) | is.na(period_start),
+        NA_character_,
+        paste0(
+          period_type,
+          match(period_start, unique(period_start[!is.na(period_start)]))
+        )
+      ),
+      .by = period_type
+    )
+
+  return(numbered_periods)
 }
 
 
